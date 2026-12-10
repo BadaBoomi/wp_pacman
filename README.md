@@ -12,7 +12,7 @@ Hall of Fame: for authenticated users their highest score is shown in a ranking.
 
    `[dotzi_pacman]`
 
-Use the arrow keys or WASD to move. Swipe across the board on touchscreens; touch controls are also available on small screens.
+Use the arrow keys or WASD to move. Swipe across the board on touchscreens; touch controls are also available on small screens. Original synthesized arcade-style sound effects play during the game; use the **Sound: on/off** button to mute or enable them. The preference is saved in the browser.
 
 Scores are stored in the WordPress database. Authenticated players are ranked by their WordPress display name; anonymous players receive a name stored in their browser.
 
