@@ -1,0 +1,19 @@
+# DOTZI PACMAN
+Wordpress plugin to provide the traditional pacman game.
+Features: configurable pacman icon. Besides the classical pacman icon, user may upload up to 10 alternative icons. When starting new game a random icon from these is choosen.
+Hall of Fame: for authenticated users their highest score is shown in a ranking. Unauthenticated users will get a random user-name assigned
+
+## Installation
+
+1. Copy this folder to `wp-content/plugins/wp_pacman`.
+2. Activate **Dotzi Pacman** in the WordPress Plugins screen.
+3. Open **Settings > Dotzi Pacman** to upload alternative Pacman icons.
+4. Place the game on a page or post with:
+
+   `[dotzi_pacman]`
+
+Use the arrow keys or WASD to move. Touch controls appear on small screens.
+
+Scores are stored in the WordPress database. Authenticated players are ranked by their WordPress display name; anonymous players receive a name stored in their browser.
+
+Under **Settings > Dotzi Pacman > Gameplay**, configure the initial move interval (100–600 ms per move; higher values are slower) and how long ghosts flee and can be eaten after a power pellet (1–30 seconds).

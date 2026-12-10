@@ -1,0 +1,15 @@
+.dotzi-pacman-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 10px 10px 0;
+	padding: 8px;
+	border: 1px solid #ccd0d4;
+	background: #fff;
+}
+
+.dotzi-pacman-icon img {
+	width: 48px;
+	height: 48px;
+	object-fit: contain;
+}
