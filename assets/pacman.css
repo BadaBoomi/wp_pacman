@@ -19,6 +19,33 @@
 	border-radius: 8px;
 	overflow: hidden;
 	aspect-ratio: 21 / 23;
+	touch-action: none;
+	user-select: none;
+}
+
+.dotzi-pacman-life-bar {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-height: 24px;
+	margin: 0 0 6px 4px;
+}
+
+.dotzi-pacman-life-icon {
+	display: inline-flex;
+	width: 18px;
+	height: 18px;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	background: #ffe600;
+	clip-path: polygon(50% 50%, 100% 23%, 100% 0, 0 0, 0 100%, 100% 100%, 100% 77%);
+}
+
+.dotzi-pacman-life-icon img {
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
 }
 
 .dotzi-pacman-board {
@@ -68,7 +95,9 @@
 
 .dotzi-pacman-stats {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	gap: 6px 12px;
 	font-weight: 700;
 	margin-bottom: 12px;
 }

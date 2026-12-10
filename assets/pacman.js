@@ -13,21 +13,21 @@
 		'#.###.#.#####.#.###.#',
 		'#.....#...#...#.....#',
 		'#####.### # ###.#####',
-		'    #.#       #.#    ',
-		'#####.# ## ## #.#####',
+		'#####.#       #.#####',
+		'#####.# #. .# #.#####',
 		'     .  #   #  .     ',
 		'#####.# ##### #.#####',
-		'    #.#       #.#    ',
+		'#####.#       #.#####',
 		'#####.# ##### #.#####',
 		'#.........#.........#',
 		'#.###.###.#.###.###.#',
 		'#o..#..... .....#..o#',
 		'###.#.#.#####.#.#.###',
-		'#.....#...#...#.....#',
+		'#.....#.......#.....#',
 		'#.######## ########.#',
 		'#...................#',
 		'#####################',
-		'                     '
+		'#####################'
 	];
 
 	function randomName() {
@@ -52,10 +52,12 @@
 		var tile = 20;
 		var moveInterval = Math.max(100, Math.min(600, parseInt(config.initialSpeed, 10) || 250));
 		var powerDuration = Math.max(1, Math.min(30, parseInt(config.powerDuration, 10) || 6)) * 1000;
+		var initialLives = 3;
 
 		root.innerHTML =
 			'<div class="dotzi-pacman-layout">' +
 				'<div>' +
+					'<div class="dotzi-pacman-life-bar" role="img"></div>' +
 					'<div class="dotzi-pacman-board-wrap"><canvas class="dotzi-pacman-board"></canvas>' +
 						'<div class="dotzi-pacman-overlay"><h2>' + escapeHtml(I.start || 'Start game') + '</h2>' +
 						'<button type="button" class="dotzi-pacman-button"></button></div></div>' +
@@ -68,16 +70,18 @@
 				'</div>' +
 				'<aside class="dotzi-pacman-sidebar">' +
 					'<div class="dotzi-pacman-stats"><span>' + escapeHtml(I.score || 'Score') + ': <b class="dotzi-pacman-score">0</b></span>' +
-					'<span>' + escapeHtml(I.highScore || 'High score') + ': <b class="dotzi-pacman-best">0</b></span></div>' +
+						'<span>' + escapeHtml(I.highScore || 'High score') + ': <b class="dotzi-pacman-best">0</b></span></div>' +
 					'<div class="dotzi-pacman-ranking"><h3>' + escapeHtml(I.ranking || 'Hall of Fame') + '</h3><ol></ol></div>' +
 				'</aside>' +
 			'</div>';
 
 		var board = root.querySelector('.dotzi-pacman-board');
 		var boardCtx = board.getContext('2d');
+		var boardWrap = root.querySelector('.dotzi-pacman-board-wrap');
 		var overlay = root.querySelector('.dotzi-pacman-overlay');
 		var startButton = root.querySelector('.dotzi-pacman-button');
 		var scoreEl = root.querySelector('.dotzi-pacman-score');
+		var lifeBar = root.querySelector('.dotzi-pacman-life-bar');
 		var bestEl = root.querySelector('.dotzi-pacman-best');
 		var rankingList = root.querySelector('.dotzi-pacman-ranking ol');
 
@@ -85,6 +89,8 @@
 		var pacman;
 		var ghosts;
 		var score = 0;
+		var lives = initialLives;
+		var awaitingContinue = false;
 		var best = 0;
 		var running = false;
 		var pacmanImage = null;
@@ -92,6 +98,8 @@
 		var lastFrame = 0;
 		var moveAccumulator = 0;
 		var vulnerableUntil = 0;
+		var ghostMoveCounter = 0;
+		var respawnProtectedUntil = 0;
 
 		try {
 			best = parseInt(localStorage.getItem('dotziPacmanBest') || '0', 10);
@@ -116,21 +124,47 @@
 
 		function resetGame() {
 			resetDots();
-			pacman = { x: 9, y: 14, dir: { x: 0, y: 0 }, next: { x: 0, y: 0 }, mouth: 0 };
-			ghosts = [
-				{ x: 10, y: 10, color: '#ef4444', dir: { x: -1, y: 0 } },
-				{ x: 9, y: 10, color: '#22d3ee', dir: { x: 1, y: 0 } },
-				{ x: 11, y: 10, color: '#f472b6', dir: { x: 0, y: -1 } }
-			];
+			resetPositions();
 			score = 0;
 			scoreEl.textContent = '0';
+			lives = initialLives;
+			awaitingContinue = false;
 			vulnerableUntil = 0;
+			ghostMoveCounter = 0;
+			respawnProtectedUntil = 0;
 			pacmanImage = null;
 			if (config.icons && config.icons.length) {
 				var url = config.icons[Math.floor(Math.random() * config.icons.length)];
 				pacmanImage = new Image();
 				pacmanImage.src = url;
 			}
+			renderLives();
+		}
+
+		function renderLives() {
+			lifeBar.innerHTML = '';
+			lifeBar.setAttribute('aria-label', (I.lives || 'Lives') + ': ' + lives);
+			for (var i = 0; i < lives; i++) {
+				var icon = document.createElement('span');
+				icon.className = 'dotzi-pacman-life-icon';
+				icon.setAttribute('aria-hidden', 'true');
+				if (pacmanImage && pacmanImage.src) {
+					var image = document.createElement('img');
+					image.src = pacmanImage.src;
+					image.alt = '';
+					icon.appendChild(image);
+				}
+				lifeBar.appendChild(icon);
+			}
+		}
+
+		function resetPositions() {
+			pacman = { x: 9, y: 14, dir: { x: 0, y: 0 }, next: { x: 0, y: 0 }, mouth: 0 };
+			ghosts = [
+				{ x: 10, y: 10, color: '#ef4444', dir: { x: -1, y: 0 } },
+				{ x: 9, y: 10, color: '#22d3ee', dir: { x: 1, y: 0 } },
+				{ x: 11, y: 10, color: '#f472b6', dir: { x: 0, y: -1 } }
+			];
 		}
 
 		function isWall(x, y) {
@@ -177,6 +211,10 @@
 		}
 
 		function moveGhost(ghost) {
+			if (ghost.justReturned) {
+				ghost.justReturned = false;
+				return;
+			}
 			var dirs = [{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
 			var frightened = Date.now() < vulnerableUntil;
 			var options = dirs.filter(function (dir) {
@@ -204,6 +242,57 @@
 			chosen = bestOptions[Math.floor(Math.random() * bestOptions.length)];
 			ghost.dir = chosen;
 			moveEntity(ghost, chosen);
+		}
+
+		function loseLife() {
+			lives -= 1;
+			renderLives();
+			if (lives <= 0) {
+				endGame();
+				return;
+			}
+			resetPositions();
+			vulnerableUntil = 0;
+			ghostMoveCounter = 0;
+			awaitingContinue = true;
+			running = false;
+			overlay.hidden = false;
+			overlay.querySelector('h2').textContent = I.lifeLost || 'Pac-Man was caught!';
+			startButton.textContent = I.continueGame || 'Press any key to continue';
+			draw();
+		}
+
+		function eatGhost(ghost) {
+			score += 200;
+			scoreEl.textContent = String(score);
+			ghost.x = 10;
+			ghost.y = 10;
+			ghost.dir = { x: 0, y: -1 };
+			ghost.justReturned = true;
+		}
+
+		function resumeAfterDeath() {
+			if (!awaitingContinue) return;
+			awaitingContinue = false;
+			running = true;
+			respawnProtectedUntil = Date.now() + 1200;
+			lastFrame = 0;
+			moveAccumulator = 0;
+			overlay.hidden = true;
+			requestAnimationFrame(tick);
+		}
+
+		function checkCollisions() {
+			if (Date.now() < respawnProtectedUntil) return;
+			for (var i = ghosts.length - 1; i >= 0; i--) {
+				if (ghosts[i].x !== pacman.x || ghosts[i].y !== pacman.y) continue;
+				if (Date.now() < vulnerableUntil) {
+					eatGhost(ghosts[i]);
+				} else {
+					loseLife();
+					return;
+				}
+			}
 		}
 
 		function draw() {
@@ -272,22 +361,14 @@
 			if (moveAccumulator >= moveInterval) {
 				moveAccumulator = 0;
 				movePacman();
-				ghosts.forEach(moveGhost);
-
-				for (var i = ghosts.length - 1; i >= 0; i--) {
-					if (ghosts[i].x === pacman.x && ghosts[i].y === pacman.y) {
-						if (Date.now() < vulnerableUntil) {
-							score += 200;
-							scoreEl.textContent = String(score);
-							ghosts[i].x = 10;
-							ghosts[i].y = 10;
-							ghosts[i].dir = { x: 0, y: -1 };
-						} else {
-							endGame();
-							return;
-						}
-					}
+				checkCollisions();
+				if (!running) return;
+				ghostMoveCounter += 1;
+				if (ghostMoveCounter % 2 === 0) {
+					ghosts.forEach(moveGhost);
 				}
+				checkCollisions();
+				if (!running) return;
 				if (!dots.length) endGame(true);
 			}
 			draw();
@@ -359,18 +440,54 @@
 		}
 
 		startButton.textContent = I.start || 'Start game';
-		startButton.addEventListener('click', start);
+		startButton.addEventListener('click', function () {
+			if (awaitingContinue) {
+				resumeAfterDeath();
+			} else {
+				start();
+			}
+		});
 
 		document.addEventListener('keydown', function (event) {
 			var dir = null;
-			if (event.key === 'ArrowUp' || event.key.toLowerCase() === 'w') dir = { x: 0, y: -1 };
-			if (event.key === 'ArrowDown' || event.key.toLowerCase() === 's') dir = { x: 0, y: 1 };
-			if (event.key === 'ArrowLeft' || event.key.toLowerCase() === 'a') dir = { x: -1, y: 0 };
-			if (event.key === 'ArrowRight' || event.key.toLowerCase() === 'd') dir = { x: 1, y: 0 };
+			var key = event.key.toLowerCase();
+			if (event.key === 'ArrowUp' || key === 'w') dir = { x: 0, y: -1 };
+			if (event.key === 'ArrowDown' || key === 's') dir = { x: 0, y: 1 };
+			if (event.key === 'ArrowLeft' || key === 'a') dir = { x: -1, y: 0 };
+			if (event.key === 'ArrowRight' || key === 'd') dir = { x: 1, y: 0 };
 			if (dir) {
 				event.preventDefault();
 				setDirection(dir);
 			}
+			if (awaitingContinue) {
+				event.preventDefault();
+				resumeAfterDeath();
+			}
+		});
+
+		var swipeStart = null;
+		boardWrap.addEventListener('pointerdown', function (event) {
+			if (event.pointerType === 'mouse') return;
+			swipeStart = { x: event.clientX, y: event.clientY };
+			if (boardWrap.setPointerCapture) boardWrap.setPointerCapture(event.pointerId);
+		});
+
+		boardWrap.addEventListener('pointerup', function (event) {
+			if (!swipeStart) return;
+			var dx = event.clientX - swipeStart.x;
+			var dy = event.clientY - swipeStart.y;
+			swipeStart = null;
+			if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+			if (Math.abs(dx) > Math.abs(dy)) {
+				setDirection({ x: dx > 0 ? 1 : -1, y: 0 });
+			} else {
+				setDirection({ x: 0, y: dy > 0 ? 1 : -1 });
+			}
+			if (awaitingContinue) resumeAfterDeath();
+		});
+
+		boardWrap.addEventListener('pointercancel', function () {
+			swipeStart = null;
 		});
 
 		root.querySelectorAll('.dotzi-pacman-mobile-controls button').forEach(function (button) {
@@ -380,6 +497,7 @@
 				if (dir === 'down') setDirection({ x: 0, y: 1 });
 				if (dir === 'left') setDirection({ x: -1, y: 0 });
 				if (dir === 'right') setDirection({ x: 1, y: 0 });
+				if (awaitingContinue) resumeAfterDeath();
 			});
 		});
 

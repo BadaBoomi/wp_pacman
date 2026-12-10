@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dotzi Pacman
  * Description: A configurable Pacman game with a Hall of Fame.
- * Version: 1.0.3
+ * Version: 1.0.8
  * Author: Dotzi
  * Text Domain: dotzi-pacman
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOTZI_PACMAN_VERSION', '1.0.2' );
+define( 'DOTZI_PACMAN_VERSION', '1.0.7' );
 define( 'DOTZI_PACMAN_OPTION', 'dotzi_pacman_options' );
 
 register_activation_hook( __FILE__, 'dotzi_pacman_activate' );
@@ -238,6 +238,9 @@ function dotzi_pacman_shortcode() {
 				'gameOver'   => __( 'Game over', 'dotzi-pacman' ),
 				'newHigh'    => __( 'New personal best!', 'dotzi-pacman' ),
 				'anonymous'  => __( 'Player', 'dotzi-pacman' ),
+				'lives'      => __( 'Lives', 'dotzi-pacman' ),
+				'lifeLost'   => __( 'Pac-Man was caught!', 'dotzi-pacman' ),
+				'continueGame' => __( 'Press any key to continue', 'dotzi-pacman' ),
 			),
 		)
 	);
