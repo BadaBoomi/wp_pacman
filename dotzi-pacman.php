@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dotzi Pacman
  * Description: A configurable Pacman game with a Hall of Fame.
- * Version: 1.1.0
+ * Version: 1.1.12
  * Author: Dotzi
  * Text Domain: dotzi-pacman
  */
@@ -11,15 +11,27 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOTZI_PACMAN_VERSION', '1.0.11' );
+define( 'DOTZI_PACMAN_VERSION', '1.1.11' );
 define( 'DOTZI_PACMAN_OPTION', 'dotzi_pacman_options' );
+define( 'DOTZI_PACMAN_DB_VERSION', '2' );
 
 register_activation_hook( __FILE__, 'dotzi_pacman_activate' );
 
 /**
- * Create the score table.
+ * Create or upgrade the score table.
  */
 function dotzi_pacman_activate() {
+	dotzi_pacman_upgrade_score_table();
+}
+
+add_action( 'plugins_loaded', 'dotzi_pacman_maybe_upgrade_score_table', 1 );
+function dotzi_pacman_maybe_upgrade_score_table() {
+	if ( DOTZI_PACMAN_DB_VERSION !== get_option( 'dotzi_pacman_db_version' ) ) {
+		dotzi_pacman_upgrade_score_table();
+	}
+}
+
+function dotzi_pacman_upgrade_score_table() {
 	global $wpdb;
 
 	$table_name      = $wpdb->prefix . 'pacman_scores';
@@ -32,6 +44,7 @@ function dotzi_pacman_activate() {
 		user_id bigint(20) unsigned NOT NULL DEFAULT 0,
 		player_name varchar(100) NOT NULL,
 		score bigint(20) unsigned NOT NULL DEFAULT 0,
+		reached_level tinyint(3) unsigned NOT NULL DEFAULT 1,
 		created_at datetime NOT NULL,
 		PRIMARY KEY  (id),
 		KEY user_id (user_id),
@@ -39,6 +52,7 @@ function dotzi_pacman_activate() {
 	) $charset_collate;";
 
 	dbDelta( $sql );
+	update_option( 'dotzi_pacman_db_version', DOTZI_PACMAN_DB_VERSION );
 }
 
 add_action( 'plugins_loaded', 'dotzi_pacman_load_textdomain' );
@@ -108,18 +122,77 @@ function dotzi_pacman_register_settings() {
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
 	);
+
+	add_settings_field(
+		'board_width',
+		__( 'Playfield display width', 'dotzi-pacman' ),
+		'dotzi_pacman_board_width_field',
+		'dotzi-pacman',
+		'dotzi_pacman_gameplay'
+	);
+
+	add_settings_field(
+		'background_music',
+		__( 'Custom background music', 'dotzi-pacman' ),
+		'dotzi_pacman_background_music_field',
+		'dotzi-pacman',
+		'dotzi_pacman_gameplay'
+	);
+
+	add_settings_field(
+		'sound_volume',
+		__( 'Sound effects volume', 'dotzi-pacman' ),
+		'dotzi_pacman_sound_volume_field',
+		'dotzi-pacman',
+		'dotzi_pacman_gameplay'
+	);
+
+	add_settings_field(
+		'music_volume',
+		__( 'Background music volume', 'dotzi-pacman' ),
+		'dotzi_pacman_music_volume_field',
+		'dotzi-pacman',
+		'dotzi_pacman_gameplay'
+	);
 }
 
 function dotzi_pacman_sanitize_options( $options ) {
 	$options = is_array( $options ) ? $options : array();
 	$ids     = isset( $options['alternative_icons'] ) ? (array) $options['alternative_icons'] : array();
 	$ids     = array_values( array_unique( array_filter( array_map( 'absint', $ids ) ) ) );
+	$music_id = isset( $options['background_music'] ) ? absint( $options['background_music'] ) : 0;
+	if ( $music_id && ! dotzi_pacman_is_wav_attachment( $music_id ) ) {
+		add_settings_error(
+			DOTZI_PACMAN_OPTION,
+			'invalid_background_music',
+			__( 'Background music must be a WAV audio file. The previous selection was kept.', 'dotzi-pacman' )
+		);
+		$previous = get_option( DOTZI_PACMAN_OPTION, array() );
+		$music_id = isset( $previous['background_music'] ) ? absint( $previous['background_music'] ) : 0;
+	}
 
 	return array(
 		'alternative_icons' => array_slice( $ids, 0, 10 ),
 		'initial_speed'     => isset( $options['initial_speed'] ) ? min( 600, max( 100, absint( $options['initial_speed'] ) ) ) : 250,
 		'power_duration'    => isset( $options['power_duration'] ) ? min( 30, max( 1, absint( $options['power_duration'] ) ) ) : 6,
+		'board_width'       => isset( $options['board_width'] ) ? min( 1200, max( 320, absint( $options['board_width'] ) ) ) : 560,
+		'background_music'  => $music_id,
+		'sound_volume'      => isset( $options['sound_volume'] ) ? min( 100, absint( $options['sound_volume'] ) ) : 80,
+		'music_volume'      => isset( $options['music_volume'] ) ? min( 100, absint( $options['music_volume'] ) ) : 25,
 	);
+}
+
+function dotzi_pacman_is_wav_attachment( $attachment_id ) {
+	if ( 'attachment' !== get_post_type( $attachment_id ) ) {
+		return false;
+	}
+
+	$mime_type = get_post_mime_type( $attachment_id );
+	$file_path = get_attached_file( $attachment_id );
+
+	return in_array( $mime_type, array( 'audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave' ), true )
+		&& $file_path
+		&& 'wav' === strtolower( pathinfo( $file_path, PATHINFO_EXTENSION ) );
 }
 
 function dotzi_pacman_settings_page() {
@@ -129,6 +202,7 @@ function dotzi_pacman_settings_page() {
 	?>
 	<div class="wrap">
 		<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+		<?php settings_errors( DOTZI_PACMAN_OPTION ); ?>
 		<form action="options.php" method="post">
 			<?php
 			settings_fields( 'dotzi_pacman_settings' );
@@ -136,6 +210,25 @@ function dotzi_pacman_settings_page() {
 			submit_button();
 			?>
 		</form>
+		<hr>
+		<h2><?php esc_html_e( 'Hall of Fame', 'dotzi-pacman' ); ?></h2>
+		<p><?php esc_html_e( 'Permanently delete all saved Hall of Fame scores.', 'dotzi-pacman' ); ?></p>
+		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" onsubmit="return window.confirm('<?php echo esc_js( __( 'Delete all Hall of Fame scores? This cannot be undone.', 'dotzi-pacman' ) ); ?>');">
+			<input type="hidden" name="action" value="dotzi_pacman_clear_scores">
+			<?php wp_nonce_field( 'dotzi_pacman_clear_scores' ); ?>
+			<?php submit_button( __( 'Delete Hall of Fame', 'dotzi-pacman' ), 'delete', 'submit', false ); ?>
+		</form>
+		<?php if ( isset( $_GET['dotzi_pacman_scores_cleared'] ) ) : ?>
+			<div class="notice notice-success is-dismissible"><p>
+				<?php
+				printf(
+					/* translators: %d is the number of deleted scores. */
+					esc_html__( 'Hall of Fame cleared. %d score(s) deleted.', 'dotzi-pacman' ),
+					isset( $_GET['deleted'] ) ? absint( wp_unslash( $_GET['deleted'] ) ) : 0
+				);
+				?>
+			</p></div>
+		<?php endif; ?>
 	</div>
 	<?php
 }
@@ -183,6 +276,86 @@ function dotzi_pacman_power_duration_field() {
 	<?php
 }
 
+function dotzi_pacman_board_width_field() {
+	$options = get_option( DOTZI_PACMAN_OPTION, array() );
+	$value   = isset( $options['board_width'] ) ? min( 1200, max( 320, absint( $options['board_width'] ) ) ) : 560;
+	?>
+	<label>
+		<input type="number" min="320" max="1200" step="10" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[board_width]" value="<?php echo esc_attr( $value ); ?>">
+		<?php esc_html_e( 'pixels (320–1200; default: 560). The game scales down to fit smaller screens.', 'dotzi-pacman' ); ?>
+	</label>
+	<?php
+}
+
+function dotzi_pacman_background_music_field() {
+	$options  = get_option( DOTZI_PACMAN_OPTION, array() );
+	$music_id = isset( $options['background_music'] ) ? absint( $options['background_music'] ) : 0;
+	$file_name = $music_id && dotzi_pacman_is_wav_attachment( $music_id )
+		? wp_basename( get_attached_file( $music_id ) )
+		: '';
+	?>
+	<div class="dotzi-pacman-music-setting">
+		<input type="hidden" id="dotzi-pacman-background-music" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[background_music]" value="<?php echo esc_attr( $music_id ); ?>">
+		<span id="dotzi-pacman-background-music-name"><?php echo esc_html( $file_name ? $file_name : __( 'No custom music selected; the built-in chiptune will be used.', 'dotzi-pacman' ) ); ?></span>
+		<button type="button" class="button" id="dotzi-pacman-select-music"><?php esc_html_e( 'Select WAV file', 'dotzi-pacman' ); ?></button>
+		<button type="button" class="button" id="dotzi-pacman-remove-music" <?php disabled( ! $music_id ); ?>><?php esc_html_e( 'Remove', 'dotzi-pacman' ); ?></button>
+	</div>
+	<p class="description"><?php esc_html_e( 'Select an audio file from the media library. Only WAV files are accepted; a selected file replaces the built-in background music.', 'dotzi-pacman' ); ?></p>
+	<?php
+}
+
+function dotzi_pacman_sound_volume_field() {
+	$options = get_option( DOTZI_PACMAN_OPTION, array() );
+	$value   = isset( $options['sound_volume'] ) ? min( 100, absint( $options['sound_volume'] ) ) : 80;
+	?>
+	<label>
+		<input type="number" min="0" max="100" step="5" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[sound_volume]" value="<?php echo esc_attr( $value ); ?>">
+		<?php esc_html_e( 'percent (0–100; default: 80). Sound effects are louder than the background music by default.', 'dotzi-pacman' ); ?>
+	</label>
+	<?php
+}
+
+function dotzi_pacman_music_volume_field() {
+	$options = get_option( DOTZI_PACMAN_OPTION, array() );
+	$value   = isset( $options['music_volume'] ) ? min( 100, absint( $options['music_volume'] ) ) : 25;
+	?>
+	<label>
+		<input type="number" min="0" max="100" step="5" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[music_volume]" value="<?php echo esc_attr( $value ); ?>">
+		<?php esc_html_e( 'percent (0–100; default: 25)', 'dotzi-pacman' ); ?>
+	</label>
+	<?php
+}
+
+add_action( 'admin_post_dotzi_pacman_clear_scores', 'dotzi_pacman_clear_scores' );
+function dotzi_pacman_clear_scores() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_die( esc_html__( 'You are not allowed to clear the Hall of Fame.', 'dotzi-pacman' ), '', array( 'response' => 403 ) );
+	}
+
+	check_admin_referer( 'dotzi_pacman_clear_scores' );
+
+	global $wpdb;
+	$table_name = esc_sql( $wpdb->prefix . 'pacman_scores' );
+	$deleted    = $wpdb->query( "DELETE FROM $table_name" );
+
+	if ( false === $deleted ) {
+		error_log( 'Dotzi Pacman could not clear the Hall of Fame: ' . $wpdb->last_error );
+		wp_die( esc_html__( 'The Hall of Fame could not be cleared. Check the site error log.', 'dotzi-pacman' ), '', array( 'response' => 500 ) );
+	}
+
+	$redirect = add_query_arg(
+		array(
+			'page'                          => 'dotzi-pacman',
+			'dotzi_pacman_scores_cleared'   => '1',
+			'deleted'                       => absint( $deleted ),
+		),
+		admin_url( 'options-general.php' )
+	);
+
+	wp_safe_redirect( $redirect );
+	exit;
+}
+
 add_action( 'admin_enqueue_scripts', 'dotzi_pacman_admin_assets' );
 function dotzi_pacman_admin_assets( $hook ) {
 	if ( 'settings_page_dotzi-pacman' !== $hook ) {
@@ -205,6 +378,11 @@ function dotzi_pacman_shortcode() {
 	$ids     = isset( $options['alternative_icons'] ) ? (array) $options['alternative_icons'] : array();
 	$initial_speed  = isset( $options['initial_speed'] ) ? min( 600, max( 100, absint( $options['initial_speed'] ) ) ) : 250;
 	$power_duration = isset( $options['power_duration'] ) ? min( 30, max( 1, absint( $options['power_duration'] ) ) ) : 6;
+	$board_width    = isset( $options['board_width'] ) ? min( 1200, max( 320, absint( $options['board_width'] ) ) ) : 560;
+	$music_id       = isset( $options['background_music'] ) ? absint( $options['background_music'] ) : 0;
+	$background_music = $music_id && dotzi_pacman_is_wav_attachment( $music_id ) ? wp_get_attachment_url( $music_id ) : '';
+	$sound_volume   = isset( $options['sound_volume'] ) ? min( 100, absint( $options['sound_volume'] ) ) : 80;
+	$music_volume   = isset( $options['music_volume'] ) ? min( 100, absint( $options['music_volume'] ) ) : 25;
 	$icons   = array();
 	foreach ( $ids as $id ) {
 		$url = wp_get_attachment_image_url( $id, 'large' );
@@ -229,6 +407,9 @@ function dotzi_pacman_shortcode() {
 			'userName' => $user_name,
 			'initialSpeed' => $initial_speed,
 			'powerDuration' => $power_duration,
+			'backgroundMusic' => $background_music,
+			'soundVolume' => $sound_volume,
+			'musicVolume' => $music_volume,
 			'i18n'     => array(
 				'score'      => __( 'Score', 'dotzi-pacman' ),
 				'highScore'  => __( 'High score', 'dotzi-pacman' ),
@@ -237,18 +418,22 @@ function dotzi_pacman_shortcode() {
 				'ranking'    => __( 'Hall of Fame', 'dotzi-pacman' ),
 				'gameOver'   => __( 'Game over', 'dotzi-pacman' ),
 				'newHigh'    => __( 'New personal best!', 'dotzi-pacman' ),
+				'gameComplete' => __( 'You completed all five levels!', 'dotzi-pacman' ),
 				'anonymous'  => __( 'Player', 'dotzi-pacman' ),
+				'level'      => __( 'Level', 'dotzi-pacman' ),
 				'lives'      => __( 'Lives', 'dotzi-pacman' ),
 				'lifeLost'   => __( 'Pac-Man was caught!', 'dotzi-pacman' ),
 				'continueGame' => __( 'Press any key to continue', 'dotzi-pacman' ),
 				'soundOn'    => __( 'Sound: on', 'dotzi-pacman' ),
 				'soundOff'   => __( 'Sound: off', 'dotzi-pacman' ),
 				'soundUnavailable' => __( 'Audio is not supported by this browser', 'dotzi-pacman' ),
+				'musicOn'    => __( 'Music: on', 'dotzi-pacman' ),
+				'musicOff'   => __( 'Music: off', 'dotzi-pacman' ),
 			),
 		)
 	);
 
-	return '<div class="dotzi-pacman-game" aria-label="' . esc_attr__( 'Pacman game', 'dotzi-pacman' ) . '"></div>';
+	return '<div class="dotzi-pacman-game" style="--dotzi-pacman-board-width:' . esc_attr( $board_width ) . 'px" aria-label="' . esc_attr__( 'Pacman game', 'dotzi-pacman' ) . '"></div>';
 }
 
 /**
@@ -281,6 +466,13 @@ function dotzi_pacman_save_score( WP_REST_Request $request ) {
 	if ( $score < 1 || $score > 999999999 ) {
 		return new WP_Error( 'invalid_score', __( 'Invalid score.', 'dotzi-pacman' ), array( 'status' => 400 ) );
 	}
+	$level = absint( $request->get_param( 'level' ) );
+	if ( 0 === $level ) {
+		$level = 1;
+	}
+	if ( $level > 5 ) {
+		return new WP_Error( 'invalid_level', __( 'Invalid level.', 'dotzi-pacman' ), array( 'status' => 400 ) );
+	}
 
 	$user_id = get_current_user_id();
 	if ( $user_id ) {
@@ -301,9 +493,10 @@ function dotzi_pacman_save_score( WP_REST_Request $request ) {
 			'user_id'     => $user_id,
 			'player_name' => $player_name,
 			'score'       => $score,
+			'reached_level' => $level,
 			'created_at'  => current_time( 'mysql', true ),
 		),
-		array( '%d', '%s', '%d', '%s' )
+		array( '%d', '%s', '%d', '%d', '%s' )
 	);
 
 	return rest_ensure_response(
@@ -323,10 +516,9 @@ function dotzi_pacman_get_ranking_rows() {
 
 	$table = esc_sql( $wpdb->prefix . 'pacman_scores' );
 
-	// Each authenticated user appears once by their highest score.
-	// Anonymous entries also appear once per saved player name.
+	// Each authenticated user or anonymous player appears once, with their best score and highest reached level.
 	$rows = $wpdb->get_results(
-		"SELECT player_name, MAX(score) AS score
+		"SELECT player_name, MAX(score) AS score, MAX(reached_level) AS reached_level
 		 FROM $table
 		 GROUP BY player_name
 		 ORDER BY score DESC, player_name ASC
@@ -343,6 +535,7 @@ function dotzi_pacman_get_ranking_rows() {
 			return array(
 				'name'  => $row['player_name'],
 				'score' => (int) $row['score'],
+				'level' => (int) $row['reached_level'],
 			);
 		},
 		$rows

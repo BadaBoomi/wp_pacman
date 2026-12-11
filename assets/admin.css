@@ -13,3 +13,14 @@
 	height: 48px;
 	object-fit: contain;
 }
+
+.dotzi-pacman-music-setting {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.dotzi-pacman-music-setting span {
+	margin-right: 8px;
+}

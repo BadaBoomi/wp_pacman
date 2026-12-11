@@ -4,7 +4,7 @@
 	var config = window.dotziPacman || {};
 	var I = config.i18n || {};
 
-	var map = [
+	var baseMap = [
 		'#####################',
 		'#.........#.........#',
 		'#.###.###.#.###.###.#',
@@ -29,6 +29,14 @@
 		'#####################',
 		'#####################'
 	];
+	var mazeOpenings = [
+		[],
+		[[3, 2], [17, 2]],
+		[[3, 5], [17, 5]],
+		[[7, 7], [13, 7]],
+		[[4, 17], [16, 17]]
+	];
+	var ghostSpeedRatios = [0, 0.5, 0.65, 0.8, 0.95, 1.1];
 
 	function randomName() {
 		var adjectives = ['Swift', 'Lucky', 'Tiny', 'Happy', 'Cosmic', 'Wild', 'Bright'];
@@ -47,12 +55,17 @@
 	}
 
 	document.querySelectorAll('.dotzi-pacman-game').forEach(function (root) {
+		var map = baseMap.slice();
 		var cols = 21;
 		var rows = 23;
 		var tile = 20;
-		var moveInterval = Math.max(100, Math.min(600, parseInt(config.initialSpeed, 10) || 250));
+		var initialMoveInterval = Math.max(100, Math.min(600, parseInt(config.initialSpeed, 10) || 250));
+		var moveInterval = initialMoveInterval;
 		var powerDuration = Math.max(1, Math.min(30, parseInt(config.powerDuration, 10) || 6)) * 1000;
 		var initialLives = 3;
+		var soundVolume = getVolume(config.soundVolume, 80);
+		var musicVolume = getVolume(config.musicVolume, 25);
+		var pacmanSize = 18;
 
 		root.innerHTML =
 			'<div class="dotzi-pacman-layout">' +
@@ -61,7 +74,10 @@
 					'<div class="dotzi-pacman-board-wrap"><canvas class="dotzi-pacman-board"></canvas>' +
 						'<div class="dotzi-pacman-overlay"><h2>' + escapeHtml(I.start || 'Start game') + '</h2>' +
 						'<button type="button" class="dotzi-pacman-button"></button></div></div>' +
-					'<div class="dotzi-pacman-audio-controls"><button type="button" class="dotzi-pacman-sound-toggle"></button></div>' +
+					'<div class="dotzi-pacman-audio-controls">' +
+						'<button type="button" class="dotzi-pacman-music-toggle"></button>' +
+						'<button type="button" class="dotzi-pacman-sound-toggle"></button>' +
+					'</div>' +
 					'<div class="dotzi-pacman-mobile-controls" aria-label="Game controls">' +
 						'<button type="button" data-dir="up" aria-label="Up">&#8593;</button>' +
 						'<button type="button" data-dir="left" aria-label="Left">&#8592;</button>' +
@@ -71,6 +87,7 @@
 				'</div>' +
 				'<aside class="dotzi-pacman-sidebar">' +
 					'<div class="dotzi-pacman-stats"><span>' + escapeHtml(I.score || 'Score') + ': <b class="dotzi-pacman-score">0</b></span>' +
+						'<span>' + escapeHtml(I.level || 'Level') + ': <b class="dotzi-pacman-level">1</b></span>' +
 						'<span>' + escapeHtml(I.highScore || 'High score') + ': <b class="dotzi-pacman-best">0</b></span></div>' +
 					'<div class="dotzi-pacman-ranking"><h3>' + escapeHtml(I.ranking || 'Hall of Fame') + '</h3><ol></ol></div>' +
 				'</aside>' +
@@ -82,7 +99,9 @@
 		var overlay = root.querySelector('.dotzi-pacman-overlay');
 		var startButton = root.querySelector('.dotzi-pacman-button');
 		var soundButton = root.querySelector('.dotzi-pacman-sound-toggle');
+		var musicButton = root.querySelector('.dotzi-pacman-music-toggle');
 		var scoreEl = root.querySelector('.dotzi-pacman-score');
+		var levelEl = root.querySelector('.dotzi-pacman-level');
 		var lifeBar = root.querySelector('.dotzi-pacman-life-bar');
 		var bestEl = root.querySelector('.dotzi-pacman-best');
 		var rankingList = root.querySelector('.dotzi-pacman-ranking ol');
@@ -91,6 +110,7 @@
 		var pacman;
 		var ghosts;
 		var score = 0;
+		var currentLevel = 1;
 		var lives = initialLives;
 		var awaitingContinue = false;
 		var best = 0;
@@ -100,35 +120,55 @@
 		var lastFrame = 0;
 		var moveAccumulator = 0;
 		var vulnerableUntil = 0;
-		var ghostMoveCounter = 0;
+		var ghostMoveAccumulator = 0;
 		var respawnProtectedUntil = 0;
 		var AudioContextClass = window.AudioContext || window.webkitAudioContext;
 		var audioContext = null;
 		var soundEnabled = true;
+		var musicEnabled = true;
+		var musicTimer = null;
+		var musicStep = 0;
+		var customMusic = null;
 		var wakaIndex = 0;
 		var lastPelletSoundAt = 0;
 
+		function getVolume(value, fallback) {
+			var parsed = parseInt(value, 10);
+			return (isNaN(parsed) ? fallback : Math.max(0, Math.min(100, parsed))) / 100;
+		}
+
 		try {
 			soundEnabled = localStorage.getItem('dotziPacmanSound') !== 'off';
+			musicEnabled = localStorage.getItem('dotziPacmanMusic') !== 'off';
 		} catch (e) {}
+		if (config.backgroundMusic) {
+			customMusic = new Audio(config.backgroundMusic);
+			customMusic.loop = true;
+			customMusic.preload = 'none';
+			customMusic.volume = musicVolume;
+		}
 
 		function updateSoundButton() {
 			soundButton.textContent = soundEnabled ? (I.soundOn || 'Sound: on') : (I.soundOff || 'Sound: off');
 			soundButton.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
+			musicButton.textContent = musicEnabled ? (I.musicOn || 'Music: on') : (I.musicOff || 'Music: off');
+			musicButton.setAttribute('aria-pressed', musicEnabled ? 'true' : 'false');
 			if (!AudioContextClass) {
 				soundButton.disabled = true;
 				soundButton.title = I.soundUnavailable || 'Audio is not supported by this browser';
 			}
+			musicButton.disabled = !AudioContextClass && !customMusic;
+			if (musicButton.disabled) musicButton.title = I.soundUnavailable || 'Audio is not supported by this browser';
 		}
 
 		function getAudioContext() {
-			if (!soundEnabled || !AudioContextClass) return null;
+			if ((!soundEnabled && !musicEnabled) || !AudioContextClass) return null;
 			if (!audioContext) audioContext = new AudioContextClass();
 			if (audioContext.state === 'suspended') audioContext.resume();
 			return audioContext;
 		}
 
-		function playTone(frequency, duration, offset, volume, endFrequency) {
+		function playTone(frequency, duration, offset, volume, endFrequency, waveform, volumeScale) {
 			var context = getAudioContext();
 			if (!context) return;
 
@@ -137,15 +177,59 @@
 			var startAt = context.currentTime + (offset || 0);
 			var endAt = startAt + duration;
 
-			oscillator.type = 'square';
+			oscillator.type = waveform || 'square';
 			oscillator.frequency.setValueAtTime(frequency, startAt);
 			if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, endAt);
-			gain.gain.setValueAtTime(volume, startAt);
-			gain.gain.exponentialRampToValueAtTime(0.001, endAt);
+			var scaledVolume = volume * (volumeScale === undefined ? 1 : volumeScale);
+			gain.gain.setValueAtTime(scaledVolume, startAt);
+			if (scaledVolume > 0) {
+				gain.gain.exponentialRampToValueAtTime(0.001, endAt);
+			} else {
+				gain.gain.setValueAtTime(0, endAt);
+			}
 			oscillator.connect(gain);
 			gain.connect(context.destination);
 			oscillator.start(startAt);
 			oscillator.stop(endAt);
+		}
+
+		function stopMusic() {
+			if (musicTimer) {
+				window.clearInterval(musicTimer);
+				musicTimer = null;
+			}
+			if (customMusic) customMusic.pause();
+		}
+
+		function playMusicStep() {
+			if (!musicEnabled || !running || !getAudioContext()) return;
+
+			var melody = [392, 587, 523, 784, 698, 587, 440, 523, 392, 523, 659, 587, 440, 523, 349, 392];
+			var bass = [98, 110, 82, 98];
+			var step = musicStep % melody.length;
+			playTone(melody[step], 0.18, 0, 0.012, null, 'triangle', musicVolume);
+			if (step % 4 === 0) {
+				playTone(bass[Math.floor(step / 4) % bass.length], 0.36, 0, 0.018, null, 'square', musicVolume);
+			}
+			musicStep = (step + 1) % melody.length;
+		}
+
+		function startMusic() {
+			stopMusic();
+			if (!musicEnabled || !running) return;
+			if (customMusic) {
+				var playback = customMusic.play();
+				if (playback && playback.catch) {
+					playback.catch(function (error) {
+						console.error('Dotzi Pacman could not play the selected background music.', error);
+					});
+				}
+				return;
+			}
+			if (!getAudioContext()) return;
+			musicStep = 0;
+			playMusicStep();
+			musicTimer = window.setInterval(playMusicStep, 220);
 		}
 
 		function playSound(name) {
@@ -156,25 +240,25 @@
 				var now = Date.now();
 				if (now - lastPelletSoundAt < 90) return;
 				lastPelletSoundAt = now;
-				playTone(wakaIndex++ % 2 ? 300 : 390, 0.07, 0, 0.035);
+				playTone(wakaIndex++ % 2 ? 300 : 390, 0.07, 0, 0.035, null, null, soundVolume);
 			} else if (name === 'power') {
-				playTone(260, 0.12, 0, 0.05, 520);
-				playTone(390, 0.12, 0.1, 0.05, 780);
-				playTone(520, 0.16, 0.2, 0.05, 1040);
+				playTone(260, 0.12, 0, 0.05, 520, null, soundVolume);
+				playTone(390, 0.12, 0.1, 0.05, 780, null, soundVolume);
+				playTone(520, 0.16, 0.2, 0.05, 1040, null, soundVolume);
 			} else if (name === 'ghost') {
-				playTone(520, 0.09, 0, 0.045);
-				playTone(780, 0.09, 0.07, 0.045);
-				playTone(1040, 0.13, 0.14, 0.045);
+				playTone(520, 0.09, 0, 0.045, null, null, soundVolume);
+				playTone(780, 0.09, 0.07, 0.045, null, null, soundVolume);
+				playTone(1040, 0.13, 0.14, 0.045, null, null, soundVolume);
 			} else if (name === 'death') {
-				playTone(520, 0.18, 0, 0.05, 390);
-				playTone(390, 0.18, 0.16, 0.05, 260);
-				playTone(260, 0.25, 0.32, 0.05, 130);
+				playTone(520, 0.18, 0, 0.05, 390, null, soundVolume);
+				playTone(390, 0.18, 0.16, 0.05, 260, null, soundVolume);
+				playTone(260, 0.25, 0.32, 0.05, 130, null, soundVolume);
 			} else if (name === 'win') {
-				playTone(520, 0.12, 0, 0.045);
-				playTone(660, 0.12, 0.1, 0.045);
-				playTone(780, 0.2, 0.2, 0.045);
+				playTone(520, 0.12, 0, 0.045, null, null, soundVolume);
+				playTone(660, 0.12, 0.1, 0.045, null, null, soundVolume);
+				playTone(780, 0.2, 0.2, 0.045, null, null, soundVolume);
 			} else if (name === 'start') {
-				playTone(440, 0.08, 0, 0.035);
+				playTone(440, 0.08, 0, 0.035, null, null, soundVolume);
 			}
 		}
 
@@ -189,6 +273,19 @@
 			return div.innerHTML;
 		}
 
+		function setLevel(level) {
+			currentLevel = level;
+			var levelMap = baseMap.map(function (row) { return row.split(''); });
+			for (var i = 1; i < currentLevel; i++) {
+				mazeOpenings[i].forEach(function (position) {
+					levelMap[position[1]][position[0]] = '.';
+				});
+			}
+			map = levelMap.map(function (row) { return row.join(''); });
+			moveInterval = Math.max(80, initialMoveInterval * (1 - 0.04 * (currentLevel - 1)));
+			levelEl.textContent = String(currentLevel);
+		}
+
 		function resetDots() {
 			dots = [];
 			for (var y = 0; y < rows; y++) {
@@ -200,6 +297,7 @@
 		}
 
 		function resetGame() {
+			setLevel(1);
 			resetDots();
 			resetPositions();
 			score = 0;
@@ -207,25 +305,47 @@
 			lives = initialLives;
 			awaitingContinue = false;
 			vulnerableUntil = 0;
-			ghostMoveCounter = 0;
+			ghostMoveAccumulator = 0;
 			respawnProtectedUntil = 0;
 			pacmanImage = null;
 			if (config.icons && config.icons.length) {
 				var url = config.icons[Math.floor(Math.random() * config.icons.length)];
-				pacmanImage = new Image();
-				pacmanImage.src = url;
+				var selectedImage = new Image();
+				pacmanImage = selectedImage;
+				selectedImage.onload = function () {
+					if (pacmanImage === selectedImage) renderLives();
+				};
+				selectedImage.onerror = function () {
+					if (pacmanImage === selectedImage) {
+						pacmanImage = null;
+						renderLives();
+					}
+				};
+				selectedImage.src = url;
 			}
 			renderLives();
+		}
+
+		function updateLifeIconSize() {
+			var scale = board.clientWidth / board.width;
+			if (!isFinite(scale) || scale <= 0) return;
+
+			var size = pacmanSize * scale;
+			var current = parseFloat(lifeBar.style.getPropertyValue('--dotzi-pacman-life-size'));
+			if (!isFinite(current) || Math.abs(current - size) > 0.1) {
+				lifeBar.style.setProperty('--dotzi-pacman-life-size', size + 'px');
+			}
 		}
 
 		function renderLives() {
 			lifeBar.innerHTML = '';
 			lifeBar.setAttribute('aria-label', (I.lives || 'Lives') + ': ' + lives);
+			updateLifeIconSize();
 			for (var i = 0; i < lives; i++) {
 				var icon = document.createElement('span');
 				icon.className = 'dotzi-pacman-life-icon';
 				icon.setAttribute('aria-hidden', 'true');
-				if (pacmanImage && pacmanImage.src) {
+				if (pacmanImage && pacmanImage.complete && pacmanImage.naturalWidth) {
 					icon.classList.add('dotzi-pacman-life-icon-custom');
 					var image = document.createElement('img');
 					image.src = pacmanImage.src;
@@ -328,7 +448,8 @@
 		}
 
 		function loseLife() {
-			lives -= 1;
+			if (!running || awaitingContinue || lives <= 0) return;
+			lives = Math.max(0, lives - 1);
 			renderLives();
 			playSound('death');
 			if (lives <= 0) {
@@ -337,9 +458,10 @@
 			}
 			resetPositions();
 			vulnerableUntil = 0;
-			ghostMoveCounter = 0;
+			ghostMoveAccumulator = 0;
 			awaitingContinue = true;
 			running = false;
+			stopMusic();
 			overlay.hidden = false;
 			overlay.querySelector('h2').textContent = I.lifeLost || 'Pac-Man was caught!';
 			startButton.textContent = I.continueGame || 'Press any key to continue';
@@ -364,7 +486,21 @@
 			lastFrame = 0;
 			moveAccumulator = 0;
 			overlay.hidden = true;
+			startMusic();
 			requestAnimationFrame(tick);
+		}
+
+		function advanceLevel() {
+			if (currentLevel >= 5) {
+				endGame(true);
+				return;
+			}
+			setLevel(currentLevel + 1);
+			resetDots();
+			resetPositions();
+			vulnerableUntil = 0;
+			ghostMoveAccumulator = 0;
+			moveAccumulator = 0;
 		}
 
 		function checkCollisions() {
@@ -383,6 +519,7 @@
 		function draw() {
 			board.width = cols * tile;
 			board.height = rows * tile;
+			updateLifeIconSize();
 			boardCtx.fillStyle = '#050505';
 			boardCtx.fillRect(0, 0, board.width, board.height);
 
@@ -424,7 +561,7 @@
 			var px = pacman.x * tile + tile / 2;
 			var py = pacman.y * tile + tile / 2;
 			if (pacmanImage && pacmanImage.complete && pacmanImage.naturalWidth) {
-				boardCtx.drawImage(pacmanImage, px - 9, py - 9, 18, 18);
+				boardCtx.drawImage(pacmanImage, px - pacmanSize / 2, py - pacmanSize / 2, pacmanSize, pacmanSize);
 			} else {
 				boardCtx.beginPath();
 				boardCtx.fillStyle = '#ffe600';
@@ -448,13 +585,18 @@
 				movePacman();
 				checkCollisions();
 				if (!running) return;
-				ghostMoveCounter += 1;
-				if (ghostMoveCounter % 2 === 0) {
+				ghostMoveAccumulator += ghostSpeedRatios[currentLevel];
+				while (ghostMoveAccumulator >= 1) {
 					ghosts.forEach(moveGhost);
+					ghostMoveAccumulator -= 1;
 				}
 				checkCollisions();
 				if (!running) return;
-				if (!dots.length) endGame(true);
+				if (!dots.length) advanceLevel();
+				if (!running) {
+					draw();
+					return;
+				}
 			}
 			draw();
 			requestAnimationFrame(tick);
@@ -462,6 +604,7 @@
 
 		function endGame(won) {
 			running = false;
+			stopMusic();
 			if (won) playSound('win');
 			if (score > best) {
 				best = score;
@@ -469,7 +612,7 @@
 				try { localStorage.setItem('dotziPacmanBest', String(best)); } catch (e) {}
 			}
 			overlay.hidden = false;
-			overlay.querySelector('h2').textContent = won ? (I.newHigh || 'New personal best!') : (I.gameOver || 'Game over');
+			overlay.querySelector('h2').textContent = won ? (I.gameComplete || 'You completed all five levels!') : (I.gameOver || 'Game over');
 			startButton.textContent = I.restart || 'Play again';
 			saveScore();
 		}
@@ -485,7 +628,7 @@
 					'Content-Type': 'application/json',
 					'X-WP-Nonce': config.nonce || ''
 				},
-				body: JSON.stringify({ score: score, playerName: playerName })
+				body: JSON.stringify({ score: score, level: currentLevel, playerName: playerName })
 			}).then(function (response) { return response.json(); })
 				.then(function (data) {
 					renderRanking(data.ranking || []);
@@ -508,7 +651,7 @@
 				var points = document.createElement('strong');
 				name.className = 'dotzi-pacman-name';
 				name.textContent = row.name;
-				points.textContent = ' - ' + row.score;
+				points.textContent = ' - ' + row.score + ' (' + (I.level || 'Level') + ' ' + row.level + ')';
 				li.appendChild(name);
 				li.appendChild(points);
 				rankingList.appendChild(li);
@@ -524,11 +667,31 @@
 			moveAccumulator = 0;
 			overlay.hidden = true;
 			draw();
+			startMusic();
 			requestAnimationFrame(tick);
 		}
 
 		startButton.textContent = I.start || 'Start game';
+		if (window.ResizeObserver) {
+			new window.ResizeObserver(updateLifeIconSize).observe(boardWrap);
+		} else {
+			window.addEventListener('resize', updateLifeIconSize);
+		}
 		updateSoundButton();
+		musicButton.addEventListener('click', function () {
+			musicEnabled = !musicEnabled;
+			try {
+				localStorage.setItem('dotziPacmanMusic', musicEnabled ? 'on' : 'off');
+			} catch (e) {}
+			updateSoundButton();
+			if (musicEnabled && running) {
+				getAudioContext();
+				startMusic();
+			} else {
+				stopMusic();
+			}
+		});
+
 		soundButton.addEventListener('click', function () {
 			soundEnabled = !soundEnabled;
 			try {
@@ -537,7 +700,7 @@
 			updateSoundButton();
 			if (soundEnabled) {
 				getAudioContext();
-				playTone(520, 0.08, 0, 0.04);
+				playTone(520, 0.08, 0, 0.04, null, null, soundVolume);
 			}
 		});
 

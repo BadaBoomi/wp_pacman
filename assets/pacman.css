@@ -1,5 +1,5 @@
 .dotzi-pacman-game {
-	max-width: 780px;
+	max-width: calc(var(--dotzi-pacman-board-width, 560px) + 236px);
 	margin: 20px auto;
 	font-family: system-ui, -apple-system, Segoe UI, sans-serif;
 	color: #111;
@@ -7,7 +7,7 @@
 
 .dotzi-pacman-layout {
 	display: grid;
-	grid-template-columns: minmax(280px, 560px) minmax(180px, 220px);
+	grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
 	gap: 16px;
 	align-items: start;
 }
@@ -26,15 +26,15 @@
 .dotzi-pacman-life-bar {
 	display: flex;
 	align-items: center;
-	gap: 5px;
-	min-height: 24px;
+	gap: calc(var(--dotzi-pacman-life-size, 18px) * 0.28);
+	min-height: calc(var(--dotzi-pacman-life-size, 18px) + 6px);
 	margin: 0 0 6px 4px;
 }
 
 .dotzi-pacman-life-icon {
 	display: inline-flex;
-	width: 18px;
-	height: 18px;
+	width: var(--dotzi-pacman-life-size, 18px);
+	height: var(--dotzi-pacman-life-size, 18px);
 	align-items: center;
 	justify-content: center;
 	overflow: hidden;
@@ -45,7 +45,7 @@
 .dotzi-pacman-life-icon img {
 	width: 100%;
 	height: 100%;
-	object-fit: contain;
+	object-fit: fill;
 }
 
 .dotzi-pacman-life-icon-custom {
@@ -61,7 +61,9 @@
 
 .dotzi-pacman-audio-controls {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-end;
+	gap: 6px;
 	margin-top: 6px;
 }
 
@@ -171,6 +173,7 @@
 
 @media (max-width: 640px) {
 	.dotzi-pacman-layout { grid-template-columns: 1fr; }
+	.dotzi-pacman-game { max-width: var(--dotzi-pacman-board-width, 560px); }
 	.dotzi-pacman-mobile-controls { display: grid; }
 	.dotzi-pacman-ranking { max-height: 180px; overflow: auto; }
 }
