@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Dotzi Pacman
- * Description: A configurable Pacman game with a Hall of Fame.
- * Version: 1.1.12
+ * Description: Ein konfigurierbares Pacman-Spiel mit Ruhmeshalle.
+ * Version: 1.1.16
  * Author: Dotzi
  * Text Domain: dotzi-pacman
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOTZI_PACMAN_VERSION', '1.1.11' );
+define( 'DOTZI_PACMAN_VERSION', '1.1.15' );
 define( 'DOTZI_PACMAN_OPTION', 'dotzi_pacman_options' );
 define( 'DOTZI_PACMAN_DB_VERSION', '2' );
 
@@ -87,14 +87,14 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_section(
 		'dotzi_pacman_icons',
-		__( 'Pacman Icons', 'dotzi-pacman' ),
+		__( 'Pacman-Symbole', 'dotzi-pacman' ),
 		'',
 		'dotzi-pacman'
 	);
 
 	add_settings_field(
 		'alternative_icons',
-		__( 'Alternative icons', 'dotzi-pacman' ),
+		__( 'Alternative Symbole', 'dotzi-pacman' ),
 		'dotzi_pacman_icons_field',
 		'dotzi-pacman',
 		'dotzi_pacman_icons'
@@ -102,14 +102,14 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_section(
 		'dotzi_pacman_gameplay',
-		__( 'Gameplay', 'dotzi-pacman' ),
+		__( 'Spiel', 'dotzi-pacman' ),
 		'',
 		'dotzi-pacman'
 	);
 
 	add_settings_field(
 		'initial_speed',
-		__( 'Initial speed', 'dotzi-pacman' ),
+		__( 'Anfangsgeschwindigkeit', 'dotzi-pacman' ),
 		'dotzi_pacman_initial_speed_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -117,7 +117,7 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_field(
 		'power_duration',
-		__( 'Power-pellet duration', 'dotzi-pacman' ),
+		__( 'Dauer der Geister-Verletzbarkeit', 'dotzi-pacman' ),
 		'dotzi_pacman_power_duration_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -125,7 +125,7 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_field(
 		'board_width',
-		__( 'Playfield display width', 'dotzi-pacman' ),
+		__( 'Anzeigebreite des Spielfelds', 'dotzi-pacman' ),
 		'dotzi_pacman_board_width_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -133,7 +133,7 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_field(
 		'background_music',
-		__( 'Custom background music', 'dotzi-pacman' ),
+		__( 'Eigene Hintergrundmusik', 'dotzi-pacman' ),
 		'dotzi_pacman_background_music_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -141,7 +141,7 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_field(
 		'sound_volume',
-		__( 'Sound effects volume', 'dotzi-pacman' ),
+		__( 'Lautstärke der Soundeffekte', 'dotzi-pacman' ),
 		'dotzi_pacman_sound_volume_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -149,7 +149,7 @@ function dotzi_pacman_register_settings() {
 
 	add_settings_field(
 		'music_volume',
-		__( 'Background music volume', 'dotzi-pacman' ),
+		__( 'Lautstärke der Hintergrundmusik', 'dotzi-pacman' ),
 		'dotzi_pacman_music_volume_field',
 		'dotzi-pacman',
 		'dotzi_pacman_gameplay'
@@ -165,7 +165,7 @@ function dotzi_pacman_sanitize_options( $options ) {
 		add_settings_error(
 			DOTZI_PACMAN_OPTION,
 			'invalid_background_music',
-			__( 'Background music must be a WAV audio file. The previous selection was kept.', 'dotzi-pacman' )
+			__( 'Die Hintergrundmusik muss eine WAV-Audiodatei sein. Die vorherige Auswahl bleibt erhalten.', 'dotzi-pacman' )
 		);
 		$previous = get_option( DOTZI_PACMAN_OPTION, array() );
 		$music_id = isset( $previous['background_music'] ) ? absint( $previous['background_music'] ) : 0;
@@ -207,23 +207,23 @@ function dotzi_pacman_settings_page() {
 			<?php
 			settings_fields( 'dotzi_pacman_settings' );
 			do_settings_sections( 'dotzi-pacman' );
-			submit_button();
+			submit_button( __( 'Änderungen speichern', 'dotzi-pacman' ) );
 			?>
 		</form>
 		<hr>
-		<h2><?php esc_html_e( 'Hall of Fame', 'dotzi-pacman' ); ?></h2>
-		<p><?php esc_html_e( 'Permanently delete all saved Hall of Fame scores.', 'dotzi-pacman' ); ?></p>
-		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" onsubmit="return window.confirm('<?php echo esc_js( __( 'Delete all Hall of Fame scores? This cannot be undone.', 'dotzi-pacman' ) ); ?>');">
+		<h2><?php esc_html_e( 'Ruhmeshalle', 'dotzi-pacman' ); ?></h2>
+		<p><?php esc_html_e( 'Alle gespeicherten Einträge der Ruhmeshalle dauerhaft löschen.', 'dotzi-pacman' ); ?></p>
+		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post" onsubmit="return window.confirm('<?php echo esc_js( __( 'Alle Einträge der Ruhmeshalle löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.', 'dotzi-pacman' ) ); ?>');">
 			<input type="hidden" name="action" value="dotzi_pacman_clear_scores">
 			<?php wp_nonce_field( 'dotzi_pacman_clear_scores' ); ?>
-			<?php submit_button( __( 'Delete Hall of Fame', 'dotzi-pacman' ), 'delete', 'submit', false ); ?>
+			<?php submit_button( __( 'Ruhmeshalle löschen', 'dotzi-pacman' ), 'delete', 'submit', false ); ?>
 		</form>
 		<?php if ( isset( $_GET['dotzi_pacman_scores_cleared'] ) ) : ?>
 			<div class="notice notice-success is-dismissible"><p>
 				<?php
 				printf(
 					/* translators: %d is the number of deleted scores. */
-					esc_html__( 'Hall of Fame cleared. %d score(s) deleted.', 'dotzi-pacman' ),
+					esc_html__( 'Ruhmeshalle geleert. %d Eintrag/Einträge gelöscht.', 'dotzi-pacman' ),
 					isset( $_GET['deleted'] ) ? absint( wp_unslash( $_GET['deleted'] ) ) : 0
 				);
 				?>
@@ -237,7 +237,7 @@ function dotzi_pacman_icons_field() {
 	$options = get_option( DOTZI_PACMAN_OPTION, array() );
 	$ids     = isset( $options['alternative_icons'] ) ? (array) $options['alternative_icons'] : array();
 	?>
-	<p><?php esc_html_e( 'Upload up to 10 alternative icons. One is chosen randomly whenever a game starts.', 'dotzi-pacman' ); ?></p>
+	<p><?php esc_html_e( 'Lade bis zu 10 alternative Symbole hoch. Bei jedem Spielstart wird eines zufällig ausgewählt.', 'dotzi-pacman' ); ?></p>
 	<div id="dotzi-pacman-icon-list">
 		<?php foreach ( $ids as $id ) : ?>
 			<?php $url = wp_get_attachment_image_url( $id, 'thumbnail' ); ?>
@@ -245,12 +245,12 @@ function dotzi_pacman_icons_field() {
 				<div class="dotzi-pacman-icon" data-id="<?php echo esc_attr( $id ); ?>">
 					<img src="<?php echo esc_url( $url ); ?>" alt="">
 					<input type="hidden" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[alternative_icons][]" value="<?php echo esc_attr( $id ); ?>">
-					<button type="button" class="button dotzi-pacman-remove"><?php esc_html_e( 'Remove', 'dotzi-pacman' ); ?></button>
+					<button type="button" class="button dotzi-pacman-remove"><?php esc_html_e( 'Entfernen', 'dotzi-pacman' ); ?></button>
 				</div>
 			<?php endif; ?>
 		<?php endforeach; ?>
 	</div>
-	<p><button type="button" class="button" id="dotzi-pacman-add-icon"><?php esc_html_e( 'Add icon', 'dotzi-pacman' ); ?></button></p>
+	<p><button type="button" class="button" id="dotzi-pacman-add-icon"><?php esc_html_e( 'Symbol hinzufügen', 'dotzi-pacman' ); ?></button></p>
 	<?php
 }
 
@@ -260,7 +260,7 @@ function dotzi_pacman_initial_speed_field() {
 	?>
 	<label>
 		<input type="number" min="100" max="600" step="10" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[initial_speed]" value="<?php echo esc_attr( $value ); ?>">
-		<?php esc_html_e( 'milliseconds per move (100 = fast, 600 = slow; default: 250)', 'dotzi-pacman' ); ?>
+		<?php esc_html_e( 'Millisekunden pro Zug (100 = schnell, 600 = langsam; Standard: 250)', 'dotzi-pacman' ); ?>
 	</label>
 	<?php
 }
@@ -271,7 +271,7 @@ function dotzi_pacman_power_duration_field() {
 	?>
 	<label>
 		<input type="number" min="1" max="30" step="1" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[power_duration]" value="<?php echo esc_attr( $value ); ?>">
-		<?php esc_html_e( 'seconds that ghosts are vulnerable after eating a power pellet (1–30; default: 6)', 'dotzi-pacman' ); ?>
+		<?php esc_html_e( 'Sekunden, in denen Geister nach einem Kraftpunkt verwundbar sind (1–30; Standard: 6)', 'dotzi-pacman' ); ?>
 	</label>
 	<?php
 }
@@ -282,7 +282,7 @@ function dotzi_pacman_board_width_field() {
 	?>
 	<label>
 		<input type="number" min="320" max="1200" step="10" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[board_width]" value="<?php echo esc_attr( $value ); ?>">
-		<?php esc_html_e( 'pixels (320–1200; default: 560). The game scales down to fit smaller screens.', 'dotzi-pacman' ); ?>
+		<?php esc_html_e( 'Pixel (320–1200; Standard: 560). Das Spiel wird für kleinere Bildschirme passend verkleinert.', 'dotzi-pacman' ); ?>
 	</label>
 	<?php
 }
@@ -296,11 +296,11 @@ function dotzi_pacman_background_music_field() {
 	?>
 	<div class="dotzi-pacman-music-setting">
 		<input type="hidden" id="dotzi-pacman-background-music" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[background_music]" value="<?php echo esc_attr( $music_id ); ?>">
-		<span id="dotzi-pacman-background-music-name"><?php echo esc_html( $file_name ? $file_name : __( 'No custom music selected; the built-in chiptune will be used.', 'dotzi-pacman' ) ); ?></span>
-		<button type="button" class="button" id="dotzi-pacman-select-music"><?php esc_html_e( 'Select WAV file', 'dotzi-pacman' ); ?></button>
-		<button type="button" class="button" id="dotzi-pacman-remove-music" <?php disabled( ! $music_id ); ?>><?php esc_html_e( 'Remove', 'dotzi-pacman' ); ?></button>
+		<span id="dotzi-pacman-background-music-name"><?php echo esc_html( $file_name ? $file_name : __( 'Keine eigene Musik ausgewählt; die integrierte Chiptune-Musik wird verwendet.', 'dotzi-pacman' ) ); ?></span>
+		<button type="button" class="button" id="dotzi-pacman-select-music"><?php esc_html_e( 'WAV-Datei auswählen', 'dotzi-pacman' ); ?></button>
+		<button type="button" class="button" id="dotzi-pacman-remove-music" <?php disabled( ! $music_id ); ?>><?php esc_html_e( 'Entfernen', 'dotzi-pacman' ); ?></button>
 	</div>
-	<p class="description"><?php esc_html_e( 'Select an audio file from the media library. Only WAV files are accepted; a selected file replaces the built-in background music.', 'dotzi-pacman' ); ?></p>
+	<p class="description"><?php esc_html_e( 'Wähle eine Audiodatei aus der Mediathek. Es werden nur WAV-Dateien akzeptiert; die ausgewählte Datei ersetzt die integrierte Hintergrundmusik.', 'dotzi-pacman' ); ?></p>
 	<?php
 }
 
@@ -310,7 +310,7 @@ function dotzi_pacman_sound_volume_field() {
 	?>
 	<label>
 		<input type="number" min="0" max="100" step="5" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[sound_volume]" value="<?php echo esc_attr( $value ); ?>">
-		<?php esc_html_e( 'percent (0–100; default: 80). Sound effects are louder than the background music by default.', 'dotzi-pacman' ); ?>
+		<?php esc_html_e( 'Prozent (0–100; Standard: 80). Soundeffekte sind standardmäßig lauter als die Hintergrundmusik.', 'dotzi-pacman' ); ?>
 	</label>
 	<?php
 }
@@ -321,7 +321,7 @@ function dotzi_pacman_music_volume_field() {
 	?>
 	<label>
 		<input type="number" min="0" max="100" step="5" name="<?php echo esc_attr( DOTZI_PACMAN_OPTION ); ?>[music_volume]" value="<?php echo esc_attr( $value ); ?>">
-		<?php esc_html_e( 'percent (0–100; default: 25)', 'dotzi-pacman' ); ?>
+		<?php esc_html_e( 'Prozent (0–100; Standard: 25)', 'dotzi-pacman' ); ?>
 	</label>
 	<?php
 }
@@ -329,7 +329,7 @@ function dotzi_pacman_music_volume_field() {
 add_action( 'admin_post_dotzi_pacman_clear_scores', 'dotzi_pacman_clear_scores' );
 function dotzi_pacman_clear_scores() {
 	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_die( esc_html__( 'You are not allowed to clear the Hall of Fame.', 'dotzi-pacman' ), '', array( 'response' => 403 ) );
+		wp_die( esc_html__( 'Du darfst die Ruhmeshalle nicht leeren.', 'dotzi-pacman' ), '', array( 'response' => 403 ) );
 	}
 
 	check_admin_referer( 'dotzi_pacman_clear_scores' );
@@ -339,8 +339,8 @@ function dotzi_pacman_clear_scores() {
 	$deleted    = $wpdb->query( "DELETE FROM $table_name" );
 
 	if ( false === $deleted ) {
-		error_log( 'Dotzi Pacman could not clear the Hall of Fame: ' . $wpdb->last_error );
-		wp_die( esc_html__( 'The Hall of Fame could not be cleared. Check the site error log.', 'dotzi-pacman' ), '', array( 'response' => 500 ) );
+		error_log( 'Dotzi Pacman konnte die Ruhmeshalle nicht leeren: ' . $wpdb->last_error );
+		wp_die( esc_html__( 'Die Ruhmeshalle konnte nicht geleert werden. Prüfe das Fehlerprotokoll der Website.', 'dotzi-pacman' ), '', array( 'response' => 500 ) );
 	}
 
 	$redirect = add_query_arg(
@@ -411,29 +411,35 @@ function dotzi_pacman_shortcode() {
 			'soundVolume' => $sound_volume,
 			'musicVolume' => $music_volume,
 			'i18n'     => array(
-				'score'      => __( 'Score', 'dotzi-pacman' ),
-				'highScore'  => __( 'High score', 'dotzi-pacman' ),
-				'start'      => __( 'Start game', 'dotzi-pacman' ),
-				'restart'    => __( 'Play again', 'dotzi-pacman' ),
-				'ranking'    => __( 'Hall of Fame', 'dotzi-pacman' ),
-				'gameOver'   => __( 'Game over', 'dotzi-pacman' ),
-				'newHigh'    => __( 'New personal best!', 'dotzi-pacman' ),
-				'gameComplete' => __( 'You completed all five levels!', 'dotzi-pacman' ),
-				'anonymous'  => __( 'Player', 'dotzi-pacman' ),
+				'score'      => __( 'Punkte', 'dotzi-pacman' ),
+				'highScore'  => __( 'Rekord', 'dotzi-pacman' ),
+				'start'      => __( 'Spiel starten', 'dotzi-pacman' ),
+				'restart'    => __( 'Noch einmal spielen', 'dotzi-pacman' ),
+				'ranking'    => __( 'Ruhmeshalle', 'dotzi-pacman' ),
+				'gameOver'   => __( 'Spiel beendet', 'dotzi-pacman' ),
+				'gameComplete' => __( 'Du hast alle fünf Level geschafft!', 'dotzi-pacman' ),
 				'level'      => __( 'Level', 'dotzi-pacman' ),
-				'lives'      => __( 'Lives', 'dotzi-pacman' ),
-				'lifeLost'   => __( 'Pac-Man was caught!', 'dotzi-pacman' ),
-				'continueGame' => __( 'Press any key to continue', 'dotzi-pacman' ),
-				'soundOn'    => __( 'Sound: on', 'dotzi-pacman' ),
-				'soundOff'   => __( 'Sound: off', 'dotzi-pacman' ),
-				'soundUnavailable' => __( 'Audio is not supported by this browser', 'dotzi-pacman' ),
-				'musicOn'    => __( 'Music: on', 'dotzi-pacman' ),
-				'musicOff'   => __( 'Music: off', 'dotzi-pacman' ),
+				'lives'      => __( 'Leben', 'dotzi-pacman' ),
+				'levelSolved' => __( 'Du hast das Level {level} von {maxLevel} gelöst. Noch {remaining} Level bis zum Sieg!', 'dotzi-pacman' ),
+				'livesRemaining' => __( 'Noch {lives} von {maxLives} Leben übrig!', 'dotzi-pacman' ),
+				'continueGame' => __( 'Beliebige Taste zum Weiterspielen drücken', 'dotzi-pacman' ),
+				'nextLevel'  => __( 'Nächstes Level', 'dotzi-pacman' ),
+				'soundOn'    => __( 'Ton: an', 'dotzi-pacman' ),
+				'soundOff'   => __( 'Ton: aus', 'dotzi-pacman' ),
+				'soundUnavailable' => __( 'Dieser Browser unterstützt keine Audiowiedergabe.', 'dotzi-pacman' ),
+				'musicOn'    => __( 'Musik: an', 'dotzi-pacman' ),
+				'musicOff'   => __( 'Musik: aus', 'dotzi-pacman' ),
+				'game'       => __( 'Pac-Man-Spiel', 'dotzi-pacman' ),
+				'controls'   => __( 'Spielsteuerung', 'dotzi-pacman' ),
+				'up'         => __( 'Nach oben', 'dotzi-pacman' ),
+				'down'       => __( 'Nach unten', 'dotzi-pacman' ),
+				'left'       => __( 'Nach links', 'dotzi-pacman' ),
+				'right'      => __( 'Nach rechts', 'dotzi-pacman' ),
 			),
 		)
 	);
 
-	return '<div class="dotzi-pacman-game" style="--dotzi-pacman-board-width:' . esc_attr( $board_width ) . 'px" aria-label="' . esc_attr__( 'Pacman game', 'dotzi-pacman' ) . '"></div>';
+	return '<div class="dotzi-pacman-game" style="--dotzi-pacman-board-width:' . esc_attr( $board_width ) . 'px" aria-label="' . esc_attr__( 'Pac-Man-Spiel', 'dotzi-pacman' ) . '"></div>';
 }
 
 /**
@@ -464,14 +470,14 @@ function dotzi_pacman_save_score( WP_REST_Request $request ) {
 
 	$score = absint( $request->get_param( 'score' ) );
 	if ( $score < 1 || $score > 999999999 ) {
-		return new WP_Error( 'invalid_score', __( 'Invalid score.', 'dotzi-pacman' ), array( 'status' => 400 ) );
+		return new WP_Error( 'invalid_score', __( 'Ungültiger Punktestand.', 'dotzi-pacman' ), array( 'status' => 400 ) );
 	}
 	$level = absint( $request->get_param( 'level' ) );
 	if ( 0 === $level ) {
 		$level = 1;
 	}
 	if ( $level > 5 ) {
-		return new WP_Error( 'invalid_level', __( 'Invalid level.', 'dotzi-pacman' ), array( 'status' => 400 ) );
+		return new WP_Error( 'invalid_level', __( 'Ungültiges Level.', 'dotzi-pacman' ), array( 'status' => 400 ) );
 	}
 
 	$user_id = get_current_user_id();

@@ -4,13 +4,13 @@ jQuery(function ($) {
 
 	$add.on('click', function () {
 		if ($list.find('.dotzi-pacman-icon').length >= 10) {
-			window.alert('You can upload a maximum of 10 alternative icons.');
+			window.alert('Du kannst höchstens 10 alternative Symbole hochladen.');
 			return;
 		}
 
 		var frame = wp.media({
-			title: 'Choose Pacman icon',
-			button: { text: 'Use this icon' },
+			title: 'Pacman-Symbol auswählen',
+			button: { text: 'Dieses Symbol verwenden' },
 			multiple: false
 		});
 
@@ -27,7 +27,7 @@ jQuery(function ($) {
 			$icon.append(
 				'<input type="hidden" name="dotzi_pacman_options[alternative_icons][]"' +
 				' value="' + String(attachment.id).replace(/[^0-9]/g, '') + '">' +
-				'<button type="button" class="button dotzi-pacman-remove">Remove</button>'
+				'<button type="button" class="button dotzi-pacman-remove">Entfernen</button>'
 			);
 			$list.append($icon);
 		});
@@ -47,8 +47,8 @@ jQuery(function ($) {
 	$('#dotzi-pacman-select-music').on('click', function () {
 		if (!musicFrame) {
 			musicFrame = wp.media({
-				title: 'Choose WAV background music',
-				button: { text: 'Use this WAV file' },
+				title: 'WAV-Hintergrundmusik auswählen',
+				button: { text: 'Diese WAV-Datei verwenden' },
 				library: { type: 'audio' },
 				multiple: false
 			});

@@ -1,22 +1,36 @@
 # DOTZI PACMAN
-Wordpress plugin to provide the traditional pacman game.
-Features: configurable pacman icon. Besides the classical pacman icon, user may upload up to 10 alternative icons. When starting new game a random icon from these is choosen.
-Hall of Fame: for authenticated users their highest score is shown in a ranking. Unauthenticated users will get a random user-name assigned.
+
+Ein WordPress-Plugin mit einem spielbaren Pac-Man-Labyrinth und Ruhmeshalle.
 
 ## Installation
 
-1. Copy this folder to `wp-content/plugins/wp_pacman`.
-2. Activate **Dotzi Pacman** in the WordPress Plugins screen.
-3. Open **Settings > Dotzi Pacman** to upload alternative Pacman icons.
-4. Place the game on a page or post with:
+1. Kopiere diesen Ordner nach `wp-content/plugins/wp_pacman`.
+2. Aktiviere **Dotzi Pacman** im WordPress-Menü **Plugins**.
+3. Öffne **Einstellungen > Dotzi Pacman**, um das Spiel einzurichten.
+4. Füge das Spiel mit diesem Shortcode in eine Seite oder einen Beitrag ein:
 
    `[dotzi_pacman]`
 
-Use the arrow keys or WASD to move. Swipe across the board on touchscreens; touch controls are also available on small screens. Original synthesized arcade-style sound effects and an original retro chiptune soundtrack play during the game. Use the **Sound: on/off** and **Music: on/off** buttons to control them independently; both preferences are saved in the browser.
+Gesteuert wird mit den Pfeiltasten oder WASD. Auf Touchscreens kannst du über das Spielfeld wischen oder das Steuerkreuz verwenden. Das Spiel bietet selbst erzeugte Arcade-Soundeffekte und einen eigenen Retro-Chiptune-Soundtrack. Über **Ton: an/aus** und **Musik: an/aus** lassen sich beide unabhängig voneinander steuern; die Einstellungen werden im Browser gespeichert.
 
-The game has five levels with slightly different mazes. The current level is shown beside the score; clearing a maze advances to the next level, and completing level five ends the game. Pac-Man gets slightly faster with each level while the ghosts steadily close the speed gap; on level five they move slightly faster than Pac-Man. Scores and the highest level reached are stored in the WordPress database. Authenticated players are ranked by their WordPress display name; anonymous players receive a name stored in their browser.
+## Spiel
 
-Under **Settings > Dotzi Pacman > Gameplay**, configure the initial move interval (100–600 ms per move; higher values are slower) and how long ghosts flee and can be eaten after a power pellet (1–30 seconds).
-The same section lets you set the playfield display width (320–1200 px; responsive on smaller screens), choose an optional WAV file from the WordPress media library to replace the built-in chiptune soundtrack, and independently set sound-effects and background-music volume (0–100%; defaults: 80% and 25%). Remove the selected music file to return to the built-in music. Under **Settings > Dotzi Pacman**, administrators can also permanently clear all Hall of Fame scores.
+Das Spiel umfasst fünf Level mit leicht unterschiedlichen Labyrinthen. Das aktuelle Level wird neben dem Punktestand angezeigt. Nach jedem geschafften Level erscheint eine Meldung mit dem Fortschritt bis zum Sieg. Nach Level fünf ist das Spiel beendet. Pac-Man wird von Level zu Level etwas schneller; die Geister holen schrittweise auf und sind im letzten Level leicht schneller als Pac-Man.
 
-Each game starts with three lives, shown above the maze at the same responsive display size as Pac-Man in the game. After losing a life, the game displays a message and waits for a key press before continuing. When Pac-Man eats a power pellet, touching a vulnerable ghost sends it back to the ghost chamber and awards 200 points. The maze is laid out without walkable dead ends.
+Jede Partie beginnt mit drei Leben, die oberhalb des Labyrinths angezeigt werden. Nach einem Treffer wird angezeigt, wie viele Leben noch übrig sind. Bei verbleibenden Leben wartet das Spiel auf eine Taste, bevor es weitergeht. Nach einem Kraftpunkt fliehen die Geister und können gefressen werden; gefressene Geister kehren in die Geisterkammer zurück und bringen 200 Punkte.
+
+Die Punkte und das höchste erreichte Level werden in der Ruhmeshalle gespeichert. Angemeldete Spielerinnen und Spieler erscheinen dort mit ihrem WordPress-Anzeigenamen. Für nicht angemeldete Personen wird ein zufälliger Name erstellt und im Browser gespeichert.
+
+## Einstellungen
+
+Unter **Einstellungen > Dotzi Pacman** kannst du bis zu zehn alternative Pac-Man-Symbole hochladen. Bei jedem Spielstart wird eines davon zufällig ausgewählt.
+
+Im Bereich **Spiel** kannst du Folgendes einstellen:
+
+- Anfangsgeschwindigkeit (100–600 Millisekunden pro Zug)
+- Dauer der Geister-Verletzbarkeit nach einem Kraftpunkt (1–30 Sekunden)
+- Anzeigebreite des Spielfelds (320–1200 Pixel; auf kleineren Bildschirmen wird es verkleinert)
+- Eine eigene WAV-Datei aus der Mediathek als Hintergrundmusik
+- Lautstärke für Soundeffekte und Hintergrundmusik (jeweils 0–100 Prozent; Standardwerte: 80 und 25 Prozent)
+
+Wird die eigene Musikdatei entfernt, verwendet das Spiel wieder den integrierten Chiptune-Soundtrack. Administratorinnen und Administratoren können auf derselben Einstellungsseite außerdem alle Einträge der Ruhmeshalle dauerhaft löschen.

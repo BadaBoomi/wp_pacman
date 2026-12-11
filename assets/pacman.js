@@ -39,8 +39,8 @@
 	var ghostSpeedRatios = [0, 0.5, 0.65, 0.8, 0.95, 1.1];
 
 	function randomName() {
-		var adjectives = ['Swift', 'Lucky', 'Tiny', 'Happy', 'Cosmic', 'Wild', 'Bright'];
-		var nouns = ['Dot', 'Ghost', 'Pixel', 'Wally', 'Ninja', 'Runner', 'Arcade'];
+		var adjectives = ['Flotter', 'Glücklicher', 'Kleiner', 'Fröhlicher', 'Kosmischer', 'Wilder', 'Heller'];
+		var nouns = ['Punkt', 'Geist', 'Pixel', 'Spieler', 'Geisterjäger', 'Läufer', 'Spielhallenheld'];
 		var name = adjectives[Math.floor(Math.random() * adjectives.length)] +
 			nouns[Math.floor(Math.random() * nouns.length)] +
 			'-' + Math.floor(100 + Math.random() * 900);
@@ -59,6 +59,7 @@
 		var cols = 21;
 		var rows = 23;
 		var tile = 20;
+		var maxLevels = ghostSpeedRatios.length - 1;
 		var initialMoveInterval = Math.max(100, Math.min(600, parseInt(config.initialSpeed, 10) || 250));
 		var moveInterval = initialMoveInterval;
 		var powerDuration = Math.max(1, Math.min(30, parseInt(config.powerDuration, 10) || 6)) * 1000;
@@ -71,25 +72,25 @@
 			'<div class="dotzi-pacman-layout">' +
 				'<div>' +
 					'<div class="dotzi-pacman-life-bar" role="img"></div>' +
-					'<div class="dotzi-pacman-board-wrap"><canvas class="dotzi-pacman-board"></canvas>' +
-						'<div class="dotzi-pacman-overlay"><h2>' + escapeHtml(I.start || 'Start game') + '</h2>' +
+					'<div class="dotzi-pacman-board-wrap"><canvas class="dotzi-pacman-board" aria-label="' + escapeHtml(I.game || 'Pac-Man-Spiel') + '"></canvas>' +
+						'<div class="dotzi-pacman-overlay"><h2>' + escapeHtml(I.start || 'Spiel starten') + '</h2>' +
 						'<button type="button" class="dotzi-pacman-button"></button></div></div>' +
 					'<div class="dotzi-pacman-audio-controls">' +
 						'<button type="button" class="dotzi-pacman-music-toggle"></button>' +
 						'<button type="button" class="dotzi-pacman-sound-toggle"></button>' +
 					'</div>' +
-					'<div class="dotzi-pacman-mobile-controls" aria-label="Game controls">' +
-						'<button type="button" data-dir="up" aria-label="Up">&#8593;</button>' +
-						'<button type="button" data-dir="left" aria-label="Left">&#8592;</button>' +
-						'<button type="button" data-dir="down" aria-label="Down">&#8595;</button>' +
-						'<button type="button" data-dir="right" aria-label="Right">&#8594;</button>' +
+					'<div class="dotzi-pacman-mobile-controls" aria-label="' + escapeHtml(I.controls || 'Spielsteuerung') + '">' +
+						'<button type="button" data-dir="up" aria-label="' + escapeHtml(I.up || 'Nach oben') + '">&#8593;</button>' +
+						'<button type="button" data-dir="left" aria-label="' + escapeHtml(I.left || 'Nach links') + '">&#8592;</button>' +
+						'<button type="button" data-dir="down" aria-label="' + escapeHtml(I.down || 'Nach unten') + '">&#8595;</button>' +
+						'<button type="button" data-dir="right" aria-label="' + escapeHtml(I.right || 'Nach rechts') + '">&#8594;</button>' +
 					'</div>' +
 				'</div>' +
 				'<aside class="dotzi-pacman-sidebar">' +
-					'<div class="dotzi-pacman-stats"><span>' + escapeHtml(I.score || 'Score') + ': <b class="dotzi-pacman-score">0</b></span>' +
+					'<div class="dotzi-pacman-stats"><span>' + escapeHtml(I.score || 'Punkte') + ': <b class="dotzi-pacman-score">0</b></span>' +
 						'<span>' + escapeHtml(I.level || 'Level') + ': <b class="dotzi-pacman-level">1</b></span>' +
-						'<span>' + escapeHtml(I.highScore || 'High score') + ': <b class="dotzi-pacman-best">0</b></span></div>' +
-					'<div class="dotzi-pacman-ranking"><h3>' + escapeHtml(I.ranking || 'Hall of Fame') + '</h3><ol></ol></div>' +
+						'<span>' + escapeHtml(I.highScore || 'Rekord') + ': <b class="dotzi-pacman-best">0</b></span></div>' +
+					'<div class="dotzi-pacman-ranking"><h3>' + escapeHtml(I.ranking || 'Ruhmeshalle') + '</h3><ol></ol></div>' +
 				'</aside>' +
 			'</div>';
 
@@ -113,6 +114,7 @@
 		var currentLevel = 1;
 		var lives = initialLives;
 		var awaitingContinue = false;
+		var awaitingLevelContinue = false;
 		var best = 0;
 		var running = false;
 		var pacmanImage = null;
@@ -149,16 +151,16 @@
 		}
 
 		function updateSoundButton() {
-			soundButton.textContent = soundEnabled ? (I.soundOn || 'Sound: on') : (I.soundOff || 'Sound: off');
+			soundButton.textContent = soundEnabled ? (I.soundOn || 'Ton: an') : (I.soundOff || 'Ton: aus');
 			soundButton.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
-			musicButton.textContent = musicEnabled ? (I.musicOn || 'Music: on') : (I.musicOff || 'Music: off');
+			musicButton.textContent = musicEnabled ? (I.musicOn || 'Musik: an') : (I.musicOff || 'Musik: aus');
 			musicButton.setAttribute('aria-pressed', musicEnabled ? 'true' : 'false');
 			if (!AudioContextClass) {
 				soundButton.disabled = true;
-				soundButton.title = I.soundUnavailable || 'Audio is not supported by this browser';
+				soundButton.title = I.soundUnavailable || 'Dieser Browser unterstützt keine Audiowiedergabe.';
 			}
 			musicButton.disabled = !AudioContextClass && !customMusic;
-			if (musicButton.disabled) musicButton.title = I.soundUnavailable || 'Audio is not supported by this browser';
+			if (musicButton.disabled) musicButton.title = I.soundUnavailable || 'Dieser Browser unterstützt keine Audiowiedergabe.';
 		}
 
 		function getAudioContext() {
@@ -273,6 +275,19 @@
 			return div.innerHTML;
 		}
 
+		function getLevelSolvedMessage(level) {
+			return (I.levelSolved || 'Du hast das Level {level} von {maxLevel} gelöst. Noch {remaining} Level bis zum Sieg!')
+				.replace('{level}', String(level))
+				.replace('{maxLevel}', String(maxLevels))
+				.replace('{remaining}', String(maxLevels - level));
+		}
+
+		function getLivesRemainingMessage() {
+			return (I.livesRemaining || 'Noch {lives} von {maxLives} Leben übrig!')
+				.replace('{lives}', String(lives))
+				.replace('{maxLives}', String(initialLives));
+		}
+
 		function setLevel(level) {
 			currentLevel = level;
 			var levelMap = baseMap.map(function (row) { return row.split(''); });
@@ -302,8 +317,8 @@
 			resetPositions();
 			score = 0;
 			scoreEl.textContent = '0';
-			lives = initialLives;
 			awaitingContinue = false;
+			awaitingLevelContinue = false;
 			vulnerableUntil = 0;
 			ghostMoveAccumulator = 0;
 			respawnProtectedUntil = 0;
@@ -323,7 +338,7 @@
 				};
 				selectedImage.src = url;
 			}
-			renderLives();
+			setLives(initialLives);
 		}
 
 		function updateLifeIconSize() {
@@ -339,7 +354,7 @@
 
 		function renderLives() {
 			lifeBar.innerHTML = '';
-			lifeBar.setAttribute('aria-label', (I.lives || 'Lives') + ': ' + lives);
+			lifeBar.setAttribute('aria-label', (I.lives || 'Leben') + ': ' + lives);
 			updateLifeIconSize();
 			for (var i = 0; i < lives; i++) {
 				var icon = document.createElement('span');
@@ -354,6 +369,11 @@
 				}
 				lifeBar.appendChild(icon);
 			}
+		}
+
+		function setLives(value) {
+			lives = Math.max(0, Math.min(initialLives, value));
+			renderLives();
 		}
 
 		function resetPositions() {
@@ -449,22 +469,21 @@
 
 		function loseLife() {
 			if (!running || awaitingContinue || lives <= 0) return;
-			lives = Math.max(0, lives - 1);
-			renderLives();
+			running = false;
+			awaitingContinue = true;
+			setLives(lives - 1);
 			playSound('death');
 			if (lives <= 0) {
-				endGame();
+				endGame(false, getLivesRemainingMessage());
 				return;
 			}
 			resetPositions();
 			vulnerableUntil = 0;
 			ghostMoveAccumulator = 0;
-			awaitingContinue = true;
-			running = false;
 			stopMusic();
 			overlay.hidden = false;
-			overlay.querySelector('h2').textContent = I.lifeLost || 'Pac-Man was caught!';
-			startButton.textContent = I.continueGame || 'Press any key to continue';
+			overlay.querySelector('h2').textContent = getLivesRemainingMessage();
+			startButton.textContent = I.continueGame || 'Beliebige Taste zum Weiterspielen drücken';
 			draw();
 		}
 
@@ -491,16 +510,34 @@
 		}
 
 		function advanceLevel() {
-			if (currentLevel >= 5) {
-				endGame(true);
+			running = false;
+			stopMusic();
+			if (currentLevel >= maxLevels) {
+				endGame(true, getLevelSolvedMessage(currentLevel));
 				return;
 			}
+			awaitingLevelContinue = true;
+			overlay.hidden = false;
+			overlay.querySelector('h2').textContent = getLevelSolvedMessage(currentLevel);
+			startButton.textContent = I.nextLevel || 'Nächstes Level';
+			draw();
+		}
+
+		function resumeAfterLevel() {
+			if (!awaitingLevelContinue) return;
+			awaitingLevelContinue = false;
 			setLevel(currentLevel + 1);
 			resetDots();
 			resetPositions();
 			vulnerableUntil = 0;
 			ghostMoveAccumulator = 0;
 			moveAccumulator = 0;
+			lastFrame = 0;
+			running = true;
+			overlay.hidden = true;
+			startMusic();
+			draw();
+			requestAnimationFrame(tick);
 		}
 
 		function checkCollisions() {
@@ -602,8 +639,10 @@
 			requestAnimationFrame(tick);
 		}
 
-		function endGame(won) {
+		function endGame(won, message) {
 			running = false;
+			awaitingContinue = false;
+			awaitingLevelContinue = false;
 			stopMusic();
 			if (won) playSound('win');
 			if (score > best) {
@@ -612,8 +651,8 @@
 				try { localStorage.setItem('dotziPacmanBest', String(best)); } catch (e) {}
 			}
 			overlay.hidden = false;
-			overlay.querySelector('h2').textContent = won ? (I.gameComplete || 'You completed all five levels!') : (I.gameOver || 'Game over');
-			startButton.textContent = I.restart || 'Play again';
+			overlay.querySelector('h2').textContent = message || (won ? (I.gameComplete || 'Du hast alle fünf Level geschafft!') : (I.gameOver || 'Spiel beendet'));
+			startButton.textContent = I.restart || 'Noch einmal spielen';
 			saveScore();
 		}
 
@@ -651,7 +690,7 @@
 				var points = document.createElement('strong');
 				name.className = 'dotzi-pacman-name';
 				name.textContent = row.name;
-				points.textContent = ' - ' + row.score + ' (' + (I.level || 'Level') + ' ' + row.level + ')';
+				points.textContent = ' – ' + row.score + ' (' + (I.level || 'Level') + ' ' + row.level + ')';
 				li.appendChild(name);
 				li.appendChild(points);
 				rankingList.appendChild(li);
@@ -671,7 +710,7 @@
 			requestAnimationFrame(tick);
 		}
 
-		startButton.textContent = I.start || 'Start game';
+		startButton.textContent = I.start || 'Spiel starten';
 		if (window.ResizeObserver) {
 			new window.ResizeObserver(updateLifeIconSize).observe(boardWrap);
 		} else {
@@ -707,6 +746,8 @@
 		startButton.addEventListener('click', function () {
 			if (awaitingContinue) {
 				resumeAfterDeath();
+			} else if (awaitingLevelContinue) {
+				resumeAfterLevel();
 			} else {
 				start();
 			}
@@ -726,6 +767,9 @@
 			if (awaitingContinue) {
 				event.preventDefault();
 				resumeAfterDeath();
+			} else if (awaitingLevelContinue) {
+				event.preventDefault();
+				resumeAfterLevel();
 			}
 		});
 
