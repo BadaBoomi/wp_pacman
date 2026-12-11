@@ -1,5 +1,5 @@
 .dotzi-pacman-game {
-	max-width: calc(var(--dotzi-pacman-board-width, 560px) + 236px);
+	max-width: calc(var(--dotzi-pacman-board-width, 560px) + 316px);
 	margin: 20px auto;
 	font-family: system-ui, -apple-system, Segoe UI, sans-serif;
 	color: #111;
@@ -7,7 +7,7 @@
 
 .dotzi-pacman-layout {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) minmax(180px, 220px);
+	grid-template-columns: minmax(0, 1fr) minmax(180px, 300px);
 	gap: 16px;
 	align-items: start;
 }
@@ -18,7 +18,7 @@
 	border: 3px solid #151588;
 	border-radius: 8px;
 	overflow: hidden;
-	aspect-ratio: 21 / 23;
+	aspect-ratio: 1 / 1;
 	touch-action: none;
 	user-select: none;
 }
@@ -142,12 +142,26 @@
 	margin: 5px 0;
 }
 
+.dotzi-pacman-ranking-entry {
+	display: flex;
+	align-items: baseline;
+	gap: 4px;
+	width: 100%;
+	min-width: 0;
+	white-space: nowrap;
+}
+
 .dotzi-pacman-ranking .dotzi-pacman-name {
-	display: inline-block;
-	max-width: 120px;
+	flex: 1 1 0;
+	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	vertical-align: bottom;
+	white-space: nowrap;
+}
+
+.dotzi-pacman-ranking .dotzi-pacman-points {
+	flex: 0 0 auto;
+	white-space: nowrap;
 }
 
 .dotzi-pacman-mobile-controls {

@@ -30,7 +30,27 @@ Im Bereich **Spiel** kannst du Folgendes einstellen:
 - Anfangsgeschwindigkeit (100–600 Millisekunden pro Zug)
 - Dauer der Geister-Verletzbarkeit nach einem Kraftpunkt (1–30 Sekunden)
 - Anzeigebreite des Spielfelds (320–1200 Pixel; auf kleineren Bildschirmen wird es verkleinert)
+- Eine optionale TXT-Datei für jedes der fünf Level. Nicht belegte Level verwenden die Beispielkarte mit leicht unterschiedlichen Durchgängen.
 - Eine eigene WAV-Datei aus der Mediathek als Hintergrundmusik
 - Lautstärke für Soundeffekte und Hintergrundmusik (jeweils 0–100 Prozent; Standardwerte: 80 und 25 Prozent)
 
 Wird die eigene Musikdatei entfernt, verwendet das Spiel wieder den integrierten Chiptune-Soundtrack. Administratorinnen und Administratoren können auf derselben Einstellungsseite außerdem alle Einträge der Ruhmeshalle dauerhaft löschen.
+
+## Format der Leveldatei
+
+Jede Leveldatei muss aus genau 21 Zeilen mit jeweils 21 durch Leerzeichen getrennten Zahlen von `0` bis `9` bestehen. Die Zahlen bedeuten:
+
+| Zahl | Bedeutung |
+| --- | --- |
+| 0 | Geistertür (nur Geister können hindurch) |
+| 1 | Leerer, begehbarer Gang |
+| 2 | Energizer (Power-Pille) |
+| 3 | Normaler Punkt |
+| 4 | Wand |
+| 5 | Pac-Man-Startposition |
+| 6 | Startposition von Blinky |
+| 7 | Startposition von Pinky |
+| 8 | Startposition von Inky |
+| 9 | Startposition von Clyde |
+
+Eine Karte muss genau ein Feld `5`, je ein Feld `6`, `7`, `8` und `9`, mindestens eine Geistertür sowie mindestens einen Punkt oder Energizer enthalten. Alle Punkte müssen vom Pac-Man-Start aus erreichbar sein. Level 1 verwendet ohne eigene Datei exakt die Beispielkarte. Für die übrigen nicht belegten Level dient die Beispielkarte als Grundlage; pro Level werden zusätzliche Durchgänge geöffnet.

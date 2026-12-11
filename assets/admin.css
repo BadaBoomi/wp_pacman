@@ -24,3 +24,29 @@
 .dotzi-pacman-music-setting span {
 	margin-right: 8px;
 }
+
+.dotzi-pacman-level-maps {
+	display: grid;
+	gap: 10px;
+	max-width: 720px;
+}
+
+.dotzi-pacman-level-map {
+	display: grid;
+	grid-template-columns: minmax(70px, auto) minmax(180px, 1fr) minmax(180px, auto) auto;
+	align-items: center;
+	gap: 8px;
+	padding: 8px;
+	border: 1px solid #ccd0d4;
+	background: #fff;
+}
+
+.dotzi-pacman-level-status {
+	color: #50575e;
+}
+
+@media (max-width: 782px) {
+	.dotzi-pacman-level-map {
+		grid-template-columns: 1fr;
+	}
+}

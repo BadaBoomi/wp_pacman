@@ -4,39 +4,8 @@
 	var config = window.dotziPacman || {};
 	var I = config.i18n || {};
 
-	var baseMap = [
-		'#####################',
-		'#.........#.........#',
-		'#.###.###.#.###.###.#',
-		'#o###.###.#.###.###o#',
-		'#...................#',
-		'#.###.#.#####.#.###.#',
-		'#.....#...#...#.....#',
-		'#####.### # ###.#####',
-		'#####.#       #.#####',
-		'#####.# #. .# #.#####',
-		'     .  #   #  .     ',
-		'#####.# ##### #.#####',
-		'#####.#       #.#####',
-		'#####.# ##### #.#####',
-		'#.........#.........#',
-		'#.###.###.#.###.###.#',
-		'#o..#..... .....#..o#',
-		'###.#.#.#####.#.#.###',
-		'#.....#.......#.....#',
-		'#.######## ########.#',
-		'#...................#',
-		'#####################',
-		'#####################'
-	];
-	var mazeOpenings = [
-		[],
-		[[3, 2], [17, 2]],
-		[[3, 5], [17, 5]],
-		[[7, 7], [13, 7]],
-		[[4, 17], [16, 17]]
-	];
 	var ghostSpeedRatios = [0, 0.5, 0.65, 0.8, 0.95, 1.1];
+	var ghostColors = ['#ef4444', '#f472b6', '#22d3ee', '#f97316'];
 
 	function randomName() {
 		var adjectives = ['Flotter', 'Glücklicher', 'Kleiner', 'Fröhlicher', 'Kosmischer', 'Wilder', 'Heller'];
@@ -55,11 +24,12 @@
 	}
 
 	document.querySelectorAll('.dotzi-pacman-game').forEach(function (root) {
-		var map = baseMap.slice();
+		var map = [];
 		var cols = 21;
-		var rows = 23;
+		var rows = 21;
 		var tile = 20;
 		var maxLevels = ghostSpeedRatios.length - 1;
+		var levelMaps = Array.isArray(config.levelMaps) ? config.levelMaps : [];
 		var initialMoveInterval = Math.max(100, Math.min(600, parseInt(config.initialSpeed, 10) || 250));
 		var moveInterval = initialMoveInterval;
 		var powerDuration = Math.max(1, Math.min(30, parseInt(config.powerDuration, 10) || 6)) * 1000;
@@ -110,6 +80,7 @@
 		var dots = [];
 		var pacman;
 		var ghosts;
+		var ghostHome;
 		var score = 0;
 		var currentLevel = 1;
 		var lives = initialLives;
@@ -290,29 +261,34 @@
 
 		function setLevel(level) {
 			currentLevel = level;
-			var levelMap = baseMap.map(function (row) { return row.split(''); });
-			for (var i = 1; i < currentLevel; i++) {
-				mazeOpenings[i].forEach(function (position) {
-					levelMap[position[1]][position[0]] = '.';
-				});
+			var source = levelMaps[level - 1];
+			if (!Array.isArray(source) || source.length !== 21 || source.some(function (row) {
+				return !Array.isArray(row) || row.length !== 21;
+			})) {
+				console.error('Dotzi Pacman konnte Level ' + level + ' nicht laden: Die Levelkarte fehlt oder ist fehlerhaft.');
+				return false;
 			}
-			map = levelMap.map(function (row) { return row.join(''); });
+			map = source.map(function (row) { return row.slice(); });
+			rows = map.length;
+			cols = map[0].length;
+			boardWrap.style.aspectRatio = cols + ' / ' + rows;
 			moveInterval = Math.max(80, initialMoveInterval * (1 - 0.04 * (currentLevel - 1)));
 			levelEl.textContent = String(currentLevel);
+			return true;
 		}
 
 		function resetDots() {
 			dots = [];
 			for (var y = 0; y < rows; y++) {
 				for (var x = 0; x < cols; x++) {
-					if (map[y] && map[y][x] === '.') dots.push({ x: x, y: y, power: false });
-					if (map[y] && map[y][x] === 'o') dots.push({ x: x, y: y, power: true });
+					if (map[y][x] === 3) dots.push({ x: x, y: y, power: false });
+					if (map[y][x] === 2) dots.push({ x: x, y: y, power: true });
 				}
 			}
 		}
 
 		function resetGame() {
-			setLevel(1);
+			if (!setLevel(1)) return false;
 			resetDots();
 			resetPositions();
 			score = 0;
@@ -339,6 +315,7 @@
 				selectedImage.src = url;
 			}
 			setLives(initialLives);
+			return true;
 		}
 
 		function updateLifeIconSize() {
@@ -377,19 +354,39 @@
 		}
 
 		function resetPositions() {
-			pacman = { x: 9, y: 14, dir: { x: 0, y: 0 }, next: { x: 0, y: 0 }, mouth: 0 };
-			ghosts = [
-				{ x: 10, y: 10, color: '#ef4444', dir: { x: -1, y: 0 } },
-				{ x: 9, y: 10, color: '#22d3ee', dir: { x: 1, y: 0 } },
-				{ x: 11, y: 10, color: '#f472b6', dir: { x: 0, y: -1 } }
-			];
+			var pacmanStart = null;
+			var ghostStarts = [];
+			for (var y = 0; y < rows; y++) {
+				for (var x = 0; x < cols; x++) {
+					var cell = map[y][x];
+					if (cell === 5) pacmanStart = { x: x, y: y };
+					if (cell >= 6 && cell <= 9) ghostStarts[cell - 6] = { x: x, y: y };
+				}
+			}
+			pacman = {
+				x: pacmanStart.x,
+				y: pacmanStart.y,
+				dir: { x: 0, y: 0 },
+				next: { x: 0, y: 0 },
+				mouth: 0,
+				isPacman: true
+			};
+			ghostHome = { x: ghostStarts[0].x, y: ghostStarts[0].y };
+			ghosts = ghostStarts.map(function (start, index) {
+				return {
+					x: start.x,
+					y: start.y,
+					color: ghostColors[index],
+					dir: index === 0 ? { x: 0, y: 1 } : { x: 0, y: -1 }
+				};
+			});
 		}
 
 		function isWall(x, y) {
 			if (y < 0 || y >= rows) return true;
 			if (x < 0) x = cols - 1;
 			if (x >= cols) x = 0;
-			return !map[y] || map[y][x] === '#';
+			return !map[y] || map[y][x] === 4;
 		}
 
 		function moveEntity(entity, dir) {
@@ -400,7 +397,12 @@
 		}
 
 		function canMove(entity, dir) {
-			return !isWall(entity.x + dir.x, entity.y + dir.y);
+			var x = entity.x + dir.x;
+			var y = entity.y + dir.y;
+			if (y < 0 || y >= rows) return false;
+			if (x < 0) x = cols - 1;
+			if (x >= cols) x = 0;
+			return !isWall(x, y) && !(entity.isPacman && map[y][x] === 0);
 		}
 
 		function setDirection(dir) {
@@ -491,8 +493,8 @@
 			score += 200;
 			scoreEl.textContent = String(score);
 			playSound('ghost');
-			ghost.x = 10;
-			ghost.y = 10;
+			ghost.x = ghostHome.x;
+			ghost.y = ghostHome.y;
 			ghost.dir = { x: 0, y: -1 };
 			ghost.justReturned = true;
 		}
@@ -526,7 +528,7 @@
 		function resumeAfterLevel() {
 			if (!awaitingLevelContinue) return;
 			awaitingLevelContinue = false;
-			setLevel(currentLevel + 1);
+			if (!setLevel(currentLevel + 1)) return;
 			resetDots();
 			resetPositions();
 			vulnerableUntil = 0;
@@ -562,9 +564,12 @@
 
 			for (var y = 0; y < rows; y++) {
 				for (var x = 0; x < cols; x++) {
-					if (map[y] && map[y][x] === '#') {
+					if (map[y][x] === 4) {
 						boardCtx.fillStyle = '#1717a6';
 						boardCtx.fillRect(x * tile + 2, y * tile + 2, tile - 4, tile - 4);
+					} else if (map[y][x] === 0) {
+						boardCtx.fillStyle = '#ffb8ff';
+						boardCtx.fillRect(x * tile + 3, y * tile + 8, tile - 6, 4);
 					}
 				}
 			}
@@ -686,19 +691,23 @@
 			rankingList.innerHTML = '';
 			rows.slice(0, 10).forEach(function (row) {
 				var li = document.createElement('li');
+				var entry = document.createElement('span');
 				var name = document.createElement('span');
 				var points = document.createElement('strong');
+				entry.className = 'dotzi-pacman-ranking-entry';
 				name.className = 'dotzi-pacman-name';
+				points.className = 'dotzi-pacman-points';
 				name.textContent = row.name;
-				points.textContent = ' – ' + row.score + ' (' + (I.level || 'Level') + ' ' + row.level + ')';
-				li.appendChild(name);
-				li.appendChild(points);
+				points.textContent = '– ' + row.score + ' (' + (I.level || 'Level') + ' ' + row.level + ')';
+				entry.appendChild(name);
+				entry.appendChild(points);
+				li.appendChild(entry);
 				rankingList.appendChild(li);
 			});
 		}
 
 		function start() {
-			resetGame();
+			if (!resetGame()) return;
 			getAudioContext();
 			playSound('start');
 			running = true;
