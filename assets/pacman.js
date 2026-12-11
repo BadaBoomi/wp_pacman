@@ -236,6 +236,12 @@
 		}
 
 		try {
+			var scoreResetToken = String(config.scoreResetToken || '0');
+			var previousResetToken = localStorage.getItem('dotziPacmanScoreResetToken');
+			if (scoreResetToken !== '0' && previousResetToken !== scoreResetToken) {
+				localStorage.removeItem('dotziPacmanBest');
+			}
+			localStorage.setItem('dotziPacmanScoreResetToken', scoreResetToken);
 			best = parseInt(localStorage.getItem('dotziPacmanBest') || '0', 10);
 		} catch (e) {}
 		bestEl.textContent = String(best);
@@ -431,8 +437,9 @@
 			if (canMove(pacman, pacman.dir)) {
 				moveEntity(pacman, pacman.dir);
 				pacman.mouth = (pacman.mouth + 1) % 2;
-				eatDots();
+				return true;
 			}
+			return false;
 		}
 
 		function moveGhost(ghost) {
@@ -624,9 +631,10 @@
 
 			if (moveAccumulator >= moveInterval) {
 				moveAccumulator = 0;
-				movePacman();
+				var pacmanMoved = movePacman();
 				checkCollisions();
 				if (!running) return;
+				if (pacmanMoved) eatDots();
 				ghostMoveAccumulator += ghostSpeedRatios[currentLevel];
 				while (ghostMoveAccumulator >= 1) {
 					ghosts.forEach(moveGhost);

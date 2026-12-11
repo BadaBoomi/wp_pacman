@@ -34,7 +34,7 @@ Im Bereich **Spiel** kannst du Folgendes einstellen:
 - Eine eigene WAV-Datei aus der Mediathek als Hintergrundmusik
 - Lautstärke für Soundeffekte und Hintergrundmusik (jeweils 0–100 Prozent; Standardwerte: 80 und 25 Prozent)
 
-Wird die eigene Musikdatei entfernt, verwendet das Spiel wieder den integrierten Chiptune-Soundtrack. Administratorinnen und Administratoren können auf derselben Einstellungsseite außerdem alle Einträge der Ruhmeshalle dauerhaft löschen.
+Wird die eigene Musikdatei entfernt, verwendet das Spiel wieder den integrierten Chiptune-Soundtrack. Administratorinnen und Administratoren können auf derselben Einstellungsseite außerdem alle Einträge der Ruhmeshalle dauerhaft löschen; dabei wird auch der lokal gespeicherte Rekord beim nächsten Spielaufruf in allen Browsern zurückgesetzt.
 
 ## Format der Leveldatei
 

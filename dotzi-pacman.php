@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Dotzi Pacman
  * Description: Ein konfigurierbares Pacman-Spiel mit Ruhmeshalle.
- * Version: 1.2.2
+ * Version: 1.2.4
  * Author: Dotzi
  * Text Domain: dotzi-pacman
  */
@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DOTZI_PACMAN_VERSION', '1.2.0' );
+define( 'DOTZI_PACMAN_VERSION', '1.2.3' );
 define( 'DOTZI_PACMAN_OPTION', 'dotzi_pacman_options' );
 define( 'DOTZI_PACMAN_DB_VERSION', '2' );
 
@@ -538,6 +538,11 @@ function dotzi_pacman_clear_scores() {
 		wp_die( esc_html__( 'Die Ruhmeshalle konnte nicht geleert werden. Prüfe das Fehlerprotokoll der Website.', 'dotzi-pacman' ), '', array( 'response' => 500 ) );
 	}
 
+	if ( ! update_option( 'dotzi_pacman_score_reset_token', wp_generate_uuid4() ) ) {
+		error_log( 'Dotzi Pacman konnte den lokalen Rekord nicht zum Zurücksetzen markieren.' );
+		wp_die( esc_html__( 'Die Ruhmeshalle wurde geleert, aber der lokale Rekord konnte nicht zum Zurücksetzen markiert werden.', 'dotzi-pacman' ), '', array( 'response' => 500 ) );
+	}
+
 	$redirect = add_query_arg(
 		array(
 			'page'                          => 'dotzi-pacman',
@@ -608,6 +613,7 @@ function dotzi_pacman_shortcode() {
 		'dotziPacman',
 		array(
 			'restUrl'  => esc_url_raw( rest_url( 'dotzi-pacman/v1/scores' ) ),
+			'scoreResetToken' => (string) get_option( 'dotzi_pacman_score_reset_token', '0' ),
 			'nonce'    => wp_create_nonce( 'wp_rest' ),
 			'icons'    => $icons,
 			'userName' => $user_name,
